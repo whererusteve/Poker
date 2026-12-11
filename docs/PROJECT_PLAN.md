@@ -1,8 +1,8 @@
 # [Working Title]: No-Limit Hold'em, Arcade Edition
-## Project Plan, v0.1 (draft for iteration)
+## Project Plan, v0.2
 
-**Status:** Planning. Nothing is built yet.
-**Lines marked "→ Your call"** are decisions I need from you before building. My recommendation comes with each one.
+**Status:** Planning. Nothing is built yet. The core decisions are made (see the decision log in §15).
+**Lines marked "→ Still open"** are decisions that remain. None of them blocks Phase 1.
 **Companion doc:** [`SOUNDBITES.md`](./SOUNDBITES.md) is the booth script and recording spec.
 
 ---
@@ -57,7 +57,7 @@ This is the promise the code has to keep. Later it becomes a short "How we deal"
 
 "Server-authoritative" means the deck lives **only on the server**. Your phone receives your two hole cards and the community cards, and nothing else. Opponents' cards are never sent to your device until showdown. Even a hacked copy of the app can't peek, because the information was never sent.
 
-In single-player mode the "server" is your own device. That's fine, because the only person you could cheat is yourself. The bots still get only their own cards (§5.3).
+In single-player mode the "server" is your own device. That's fine, because the only person you could cheat is yourself. The bots still get only their own cards (§5.4).
 
 ### 4.3 Provably fair: verify any hand yourself
 
@@ -69,8 +69,7 @@ This is a commit-reveal scheme. It's a bit like sealing the deck order in an env
 4. **After the hand:** the server reveals its seed. Anyone can check that it matches the fingerprint and recompute the exact deck order.
 5. A **"Verify this hand"** button in the hand history does this check in one tap.
 
-**→ Your call: when should the seeds be revealed?** Revealing right after each hand also reveals folded players' cards. Real players treat that as information.
-- **Recommendation:** single-player reveals immediately. Online tables reveal when the table session ends, and every hand stays verifiable from then on.
+**Decided: when seeds are revealed.** Revealing right after each hand would also reveal folded players' cards, and real players treat that as information. So single-player reveals immediately. Online tables reveal when the table session ends, and every hand stays verifiable from then on.
 
 **Honest limits.** This proves the shuffle wasn't chosen or altered. It does *not* prove the server didn't peek at cards during play. We handle that with design: hole cards are never logged in readable form while a hand is live. Full "trustless" card cryptography exists (it's called *mental poker*), but it's heavy. It's parked as a possible later upgrade.
 
@@ -113,7 +112,48 @@ These are where poker apps usually get it wrong. Each one gets its own tests:
 - **Instant replay** of the night's biggest hands, with the booth calling it again
 - **Streak and title flair** ("ON A HEATER ×3"). This is cosmetic only.
 
-### 5.2 Modes
+### 5.2 The look: neon synthwave
+
+**Decided.** Here's what it means in practice.
+
+**The scene**
+- A deep indigo-to-black sky, a striped sunset sun on the horizon, and a glowing perspective grid floor running toward it
+- The table: dark felt (deep purple or near-black) with a glowing neon rail in place of the wood rail. The pot sits in a soft spotlight.
+- Chips in neon colors, each with its own pattern too (see §11)
+
+**Palette (a starting point to tune by eye)**
+
+| Role | Color | Hex |
+|---|---|---|
+| Background | Midnight indigo | `#0D0221` |
+| Primary neon | Hot magenta | `#FF2A6D` |
+| Secondary neon | Electric cyan | `#05D9E8` |
+| Accent | Sunset orange → yellow | `#FF6C11` → `#FFD319` |
+| Support | Ultraviolet | `#7B2FF7` |
+| Text | Off-white | `#F5F3FF` |
+
+**The cards stay readable.** The cards are the one place the neon backs off. Faces are bright and clean with crisp suit symbols, and the glow sits only on the card edges. The four-color deck option gets its own neon-friendly suit colors.
+
+**Type**
+- Logo and big splashes ("ALL IN!", "SHIP IT"): chrome or outlined italic display lettering with a glow
+- Numbers (chip counts, pot, clock): a digital, LCD-style face
+- Menus and body text: a plain sans-serif that stays readable on a phone
+- Free fonts to try (SIL Open Font License, free to use and ship with the app): **Monoton** or **Audiowide** for display, **Orbitron** for numbers, **Inter** for the interface
+
+**Effects (synthwave "juice")**
+- Bloom and glow on neon lines, faint scanlines, an optional curved CRT screen
+- All-in: the grid floor speeds up and the sun pulses in time with the heartbeat SFX
+- Big win: the winner's ring name flickers on like a neon sign
+- Bad beat: a quick VHS "tracking glitch"
+- Phaser has glow, bloom, vignette and screen-curve effects built in, so most of this is configuration, not custom graphics code
+
+**Two guardrails**
+- **Low-effects mode:** glow and bloom are hard work for older phones. One switch turns them down, and the game suggests it if the frame rate drops.
+- **Photosensitivity:** nothing flashes more than three times a second, and *Reduce motion* also turns off flicker, glitch and screen shake.
+
+**What the look suggests for sound:** arpeggiated synth stings, gated-reverb snare hits on all-ins, analog-style bleeps for the interface. It could also push the booth toward the feel of an '80s late-night sports broadcast. Whether the voices lean into that is your call.
+
+### 5.3 Modes
 
 | Mode | What it is | Phase |
 |---|---|---|
@@ -122,9 +162,9 @@ These are where poker apps usually get it wrong. Each one gets its own tests:
 | **Heads-Up Duel** | One on one, with a VS intro | 2 |
 | **Private Table** | Online with friends through an invite code. This is the "homies" mode. | 5 |
 
-**→ Your call: default table size.** Recommendation: 6 players by default (faster and more action), with 2–9 supported.
+**Decided: table size.** 6 players by default (faster, more action), with 2–9 supported.
 
-### 5.3 AI opponents
+### 5.4 AI opponents
 
 - Personalities live in a content file that you write: name, bio, ring name, taunts, and a playstyle profile.
 - Starting archetypes: **The Rock** (tight and passive), **The Maniac** (loose and aggressive), **The Calling Station**, **The Shark** (tight and aggressive), **The Wildcard**.
@@ -138,6 +178,8 @@ These are where poker apps usually get it wrong. Each one gets its own tests:
 
 - **Play-by-play (PBP):** *what just happened.* Short and punchy, on the beat. ("The flop!" "ALL IN!")
 - **Color:** *why it matters, plus personality.* Reactions, jokes, poker wisdom. ("That's not a hand, that's a personality.")
+
+**Decided:** two distinct voices, you and a second voice. **→ Still open:** who plays which role. The booth is clean by default, and an opt-in "spicy" pack can come later.
 
 ### 6.2 The information firewall
 
@@ -190,13 +232,49 @@ Master
 - Load your own files (MP3, WAV, OGG, FLAC, M4A) from your device and build a playlist with shuffle and crossfade.
 - Each track is **loudness-matched on load** so one hot master doesn't blow out the booth.
 - **Your music plays only on your device.** Streaming it to other players at the table would be a public-performance licensing problem. Everyone at the table hears their own soundtrack.
-- **Default soundtrack:** original or properly licensed tracks for people who don't load their own.
+- **Default soundtrack:** openly licensed synthwave tracks for now (see §7.3), for anyone who doesn't load their own.
 
-**→ Your call:** who makes the default soundtrack? You, a composer friend, or licensed royalty-free music to start?
+### 7.3 Default soundtrack: openly licensed now, swappable later
 
-### 7.3 SFX list (first pass)
+**Decided:** start with openly licensed music, and make it easy to replace or add to at any time.
+
+> **Plain-English sidebar: "open source" music and its licenses.**
+> Most free music online comes under a Creative Commons license. The license is a short code, and each part of the code is a condition:
+> - **CC0:** public domain. No conditions at all.
+> - **BY:** you must credit the artist.
+> - **NC (NonCommercial):** no commercial use. Fine for a game among friends, but it would block us if this ever became a product.
+> - **ND (NoDerivatives):** no edits. Trimming, looping or loudness-matching can count as edits.
+> - **SA (ShareAlike):** anything made with it has to carry the same license. Workable, but it gets murky inside a game.
+>
+> **Our rule: CC0 and CC BY only.** That keeps the product door open and the paperwork simple. Also, "royalty-free" doesn't mean free. It usually means "pay once" under the seller's own terms, so we skip those for now.
+
+**Built so you can swap it later**
+- Every track goes in one list (`content/music/soundtrack.yaml`) with its title, artist, license, source link and credit line.
+- The **Credits screen builds itself** from that list, so no attribution gets missed.
+- Adding or replacing a track means dropping in the file and adding one entry. Swapping in original music later (yours or a composer's) works the same way.
+- Players' own music (§7.2) still plays over all of this.
+
+**Slots to fill (about 6–8 tracks)**
+
+| Slot | Feel | Plays during |
+|---|---|---|
+| Main menu | Signature theme, mid-tempo | Title screen and menus |
+| Table (low) | Laid-back, steady groove | Normal play |
+| Table (high) | Driving, more energy | Late tournament, short stacks, heads-up |
+| Tension bed | Pulsing, sparse | All-in runouts, under the heartbeat |
+| Boss / VS | Big and dramatic | Arcade Ladder boss intros |
+| Victory sting | Short (5–10 s) | Winning a tournament |
+| Game over | Short and wry | Busting out, the CONTINUE screen |
+
+**A note on intensity:** free tracks rarely come as stems (drums, bass and synths as separate files). For now the game builds intensity with filters, EQ and switching between the low and high table tracks. If original music comes later, it could arrive as stems for true layered intensity.
+
+**Where to look:** OpenGameArt.org (made for games, filterable by license), Free Music Archive and ccMixter (filter to CC0 or CC BY), and Incompetech (CC BY). Always confirm the license on the track's own page. If this repo is ever made public, the repo itself is redistributing the files, which is one more reason to stick to the two safe licenses. **You pick the tracks, since it's your ears. I build the slots and the credits.**
+
+### 7.4 SFX list (first pass)
 
 Card deal, card flip, card slide (muck), chip toss (small, medium, large), chip stack rattle, all-in shove, pot push, shot-clock tick, time-bank warning, button press, emote pops, totem placement "clink," win sting, bust sting, level-up sting, VS-screen hit.
+
+**Sound palette:** synth-based to match the look. Placeholder SFX can come from CC0 sound packs or be generated with free retro-SFX tools like jsfxr, whose output is ours to use.
 
 ---
 
@@ -207,10 +285,7 @@ Card deal, card flip, card slide (muck), chip toss (small, medium, large), chip 
 - **Saved as a small recipe** (a list of part IDs and colors), so avatars are tiny to store and send.
 - **Placeholder art:** free CC0 asset packs while we prototype, then commissioned or original art.
 
-**→ Your call: art direction.** This shapes everything visual. Three directions:
-- **A. 16-bit pixel**, like a classic arcade cabinet. Warm and nostalgic, and cheap to produce.
-- **B. Neon synthwave**, with glowing vector lines and a CRT glow. Slick, and pairs well with an announcer.
-- **C. Chunky cartoon**, with bold outlines and squash-and-stretch. The most expressive avatars.
+**Decided: neon synthwave** (§5.2). Avatars are clean vector art with neon rim lighting, as if lit by the table. The wardrobe almost writes itself: aviators and poker sunglasses, windbreakers, headbands, leather jackets, big hair. Some modern and local options (toques, ski shells) sit alongside, so it isn't only an '80s costume party.
 
 ---
 
@@ -246,13 +321,13 @@ Every totem is a **numbered individual** with its own record:
 
 **Why no chips or money for totems?** Once a randomly obtained item can be traded for something with value, you're in loot-box and gambling-regulation territory (Belgium, for one, treats paid loot boxes as gambling). It also cuts against pillar #5. Swap-only trading keeps totems about stories, not prices.
 
-**→ Your call: totem world.** Generic (dice, coins, skulls, crowns), or something with a sense of place? Coastal and alpine BC, for instance: a herring, an avalanche probe, a cedar burl, a beacon. This is your territory.
+**→ Still open (needed by Phase 4): totem world.** Generic (dice, coins, skulls, crowns), or something with a sense of place? Coastal and alpine BC, for instance: a herring, an avalanche probe, a cedar burl, a beacon. Whatever you choose gets the synthwave treatment of chrome, holographic foil and neon edges. This is your territory.
 
 ---
 
 ## 10. Chips, money and legal guardrails
 
-- **Play chips only. No cash-out. Recommendation: no chip purchases at all.**
+- **Decided: play chips only. No cash-out. No chip purchases.**
 - Why this matters:
   - In BC, legal real-money online gambling runs through BCLC's PlayNow. A private app can't offer it.
   - Even "chips you buy but can't cash out" has been treated as gambling. A 2018 US federal appeals court ruling (Washington State) found purchasable virtual casino chips to be a "thing of value."
@@ -261,7 +336,7 @@ Every totem is a **numbered individual** with its own record:
 - **Reality checks:** an optional session timer ("You've been playing 2 hours") and hand-count stats. It's cheap to build and fits the ethos.
 - *This is planning, not legal advice. Get a proper review before any public launch or monetization.*
 
-**→ Your call: is this a friends-and-family project or a future product?** The README says "for homies," so I've assumed friends first. If it might become a product, we keep that door open by choosing standard accounts and hosting, but we don't build for it yet.
+**Decided: friends first.** The door to a future product stays open (standard accounts and hosting, CC0 or CC BY music only), but we don't build for it yet.
 
 ---
 
@@ -269,7 +344,9 @@ Every totem is a **numbered individual** with its own record:
 
 - **Four-color deck option** (blue diamonds, green clubs), a real online-poker standard
 - Subtitles for all booth audio, on by default
-- **Reduce motion** setting (turns off screen shake and flashes)
+- **Reduce motion** setting (turns off screen shake, flicker and glitch effects)
+- **Photosensitivity-safe by default:** nothing flashes more than three times a second
+- **Low-effects mode** (turns down glow and bloom on older phones)
 - Colorblind-safe chip colors (color plus pattern)
 - Adjustable text size, keyboard shortcuts on desktop, thumb-reachable controls on phones
 - A text action log that screen readers can read
@@ -282,7 +359,7 @@ Every totem is a **numbered individual** with its own record:
 
 One codebase runs on phones, tablets and laptops. It's shared with friends as a link, and it can be "installed" to the home screen like an app (this is called a PWA). There's no app-store approval cycle while we iterate. Native iOS and Android wrappers can come later if they're needed.
 
-**→ Your call:** confirm web/PWA first, or tell me if native mobile is a must.
+**Decided:** web app / PWA first.
 
 ### 12.2 Repo layout
 
@@ -313,6 +390,7 @@ poker/
 | Online play | **Node.js + WebSockets** (likely Colyseus) | Real-time multiplayer rooms |
 | Data | **SQLite → Postgres** | Accounts, totems, trade history, hand histories |
 | Tests | **Vitest** | Fast test runner for the fairness and rules suites |
+| Fonts | **Open-license fonts** (SIL OFL), shipped with the app | Free to use and ship, with no calls out to font services |
 
 ---
 
@@ -322,11 +400,11 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 
 | Phase | Name | Size | Demo at the end | Your parallel track |
 |---|---|---|---|---|
-| **0** | Plan | S | This document, agreed | Decisions in §15; first pass on the booth script |
+| **0** | Plan | S | This document, agreed | Decisions made; first pass on the booth script |
 | **1** | **The Honest Dealer** | M | A text-only game in the terminal, plus a fairness report: shuffle stats, the exact 133M-hand evaluator check, rules edge-case tests | Rewrite and record the high-frequency booth lines |
-| **2** | **Arcade Table** | L | Play a 6-max Sit & Go and the Arcade Ladder vs bots in the browser, on your phone. Placeholder art. | Write bot personalities, bios and taunts; pick the art direction |
-| **3** | **The Booth** | M | Mixer, custom music loader, ducking, commentary director, subtitles. Your recordings drop straight in. | Record the rest; tune the mix |
-| **4** | **Avatars and Ring Names** | M | Avatar editor, emotes, ring-name intros, totems displayed on the cards | Ring-name list, avatar part wish list, totem concepts |
+| **2** | **Arcade Table** | L | Play a 6-max Sit & Go and the Arcade Ladder vs bots in the browser, on your phone. Placeholder art. | Write bot personalities, bios and taunts; react to the neon look in a playable build |
+| **3** | **The Booth** | M | Mixer, custom music loader, ducking, commentary director, subtitles. Your recordings drop straight in. | Record the rest; curate the default soundtrack; tune the mix |
+| **4** | **Avatars and Ring Names** | M | Avatar editor, emotes, ring-name intros, totems displayed on the cards | Ring-name list, avatar wardrobe wish list, totem world decision |
 | **5** | **Homies Online** | XL | Private tables with friends through invite codes. Accounts. "Verify this hand." | Run a real home-game playtest |
 | **6** | **Totem Economy** | L | Minting, history records, Moment Totems, trading | Totem lore and naming |
 | **7** | **Polish and Launch Prep** | M | Accessibility pass, instant replay, Shuffle Lab, legal review checklist, PWA install | Integrity charter copy, "How we deal" page |
@@ -342,7 +420,7 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 | Booth script: final lines, voices, recording | Engine, fairness system, tests |
 | Ring names, bot personalities, taunts | Commentary director and event system |
 | Totem concepts, names, lore | Data formats you can edit without coding |
-| Art direction, music direction | Mixer, ducking, music loader |
+| Art direction feedback; curating the default soundtrack | Mixer, ducking, music loader, soundtrack list and credits screen |
 | The mix (you're the sound mixer) | Starting mix values for you to tune |
 | Integrity charter and "How we deal" copy | Making the code keep those promises |
 
@@ -350,18 +428,20 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 
 ---
 
-## 15. Decisions needed (summary)
+## 15. Decision log
 
-1. **Audience:** friends and family first (assumed from the README), or a future product?
-2. **Platform:** web app / PWA first? *(Recommended)*
-3. **Art direction:** A) 16-bit pixel, B) neon synthwave, C) chunky cartoon?
-4. **Money:** play chips only, no purchases? *(Recommended)*
-5. **Voices:** will you voice both the announcer and the color commentator, or bring in a second voice? *(Banter lands better with two distinct voices.)*
-6. **Booth tone:** clean only, or clean by default plus an optional "spicy" pack?
-7. **Seed reveal timing:** immediate in single-player, end of session online? *(Recommended)*
-8. **Totem world:** generic, or rooted in place?
-9. **Default table size:** 6-max default, 2–9 supported? *(Recommended)*
-10. **Default soundtrack:** who makes it?
+| # | Decision | Status |
+|---|---|---|
+| 1 | Audience | **Decided:** friends first; door to a product left open |
+| 2 | Platform | **Decided:** web app / PWA first |
+| 3 | Art direction | **Decided:** neon synthwave (§5.2) |
+| 4 | Money | **Decided:** play chips only, no purchases |
+| 5 | Voices | **Decided:** two distinct voices. **Open:** who plays which role |
+| 6 | Booth tone | **Decided:** clean by default; opt-in spicy pack later |
+| 7 | Seed reveal timing | **Decided:** immediate in single-player, end of session online |
+| 8 | Default soundtrack | **Decided:** openly licensed (CC0 or CC BY) for now, swappable (§7.3) |
+| 9 | Table size | **Decided:** 6-max default, 2–9 supported |
+| 10 | Totem world | **Open:** needed by Phase 4 |
 
 ---
 
@@ -376,3 +456,5 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 | Legal exposure | No money anywhere; totems swap-only; review before any public launch |
 | Collusion at online tables | Private invite-only tables first; minimum player counts for achievements |
 | "Is it rigged?" suspicion (every poker app hears it) | Provably-fair verification, Shuffle Lab, published fairness test results |
+| Neon effects too heavy for older phones | Low-effects mode, suggested automatically when the frame rate drops |
+| License mistakes with free music | CC0 and CC BY only; every track logged with its source and license; credits generated automatically |
