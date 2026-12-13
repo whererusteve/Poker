@@ -1,0 +1,53 @@
+# Checks every change. This workflow only reads the code and runs tests:
+# it does not deploy, publish or release anything.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full_fairness_report:
+        description: 'Also run the full fairness report (1,000,000 shuffles, about a minute)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Rules, fairness and evaluator tests
+        run: npm test
+      - name: Bots play a full game (every deal verified, chips counted every hand)
+        run: npm run play -- --auto --hands 500
+      - name: Independent Python verifier agrees on the test vector
+        run: python3 scripts/verify_deal.py --self-test
+
+  fairness-report:
+    if: github.event_name == 'workflow_dispatch' && inputs.full_fairness_report
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run fairness
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fairness-report
+          path: reports/fairness-report.md

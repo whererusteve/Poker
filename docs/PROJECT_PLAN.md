@@ -1,8 +1,8 @@
 # [Working Title]: No-Limit Hold'em, Arcade Edition
-## Project Plan, v0.2
+## Project Plan, v0.3
 
-**Status:** Planning. Nothing is built yet. The core decisions are made (see the decision log in §15).
-**Lines marked "→ Still open"** are decisions that remain. None of them blocks Phase 1.
+**Status:** Phase 1, "The Honest Dealer", is built (see §13). Phase 2, the arcade table, is next. The core decisions are in the decision log (§15).
+**Lines marked "→ Still open"** are decisions that remain. None of them blocks Phase 2.
 **Companion doc:** [`SOUNDBITES.md`](./SOUNDBITES.md) is the booth script and recording spec.
 
 ---
@@ -96,7 +96,7 @@ These are where poker apps usually get it wrong. Each one gets its own tests:
 - Multiple side pots with three or more all-ins of different sizes
 - Split pots and the odd chip
 - Button movement when players bust
-- Showdown order and mucking
+- Showdown order and mucking (Phase 1 shows every hand still in at showdown; mucking comes later)
 - Kickers and ties, wheel straights (A-2-3-4-5), counterfeited two pair
 
 ---
@@ -114,7 +114,7 @@ These are where poker apps usually get it wrong. Each one gets its own tests:
 
 ### 5.2 The look: neon synthwave
 
-**Decided.** Here's what it means in practice.
+**Decided.** Here's what it means in practice. The reference board is the [style tile](./design/STYLE_TILE.md).
 
 **The scene**
 - A deep indigo-to-black sky, a striped sunset sun on the horizon, and a glowing perspective grid floor running toward it
@@ -401,13 +401,15 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 | Phase | Name | Size | Demo at the end | Your parallel track |
 |---|---|---|---|---|
 | **0** | Plan | S | This document, agreed | Decisions made; first pass on the booth script |
-| **1** | **The Honest Dealer** | M | A text-only game in the terminal, plus a fairness report: shuffle stats, the exact 133M-hand evaluator check, rules edge-case tests | Rewrite and record the high-frequency booth lines |
+| **1** ✅ | **The Honest Dealer** | M | A text-only game in the terminal, plus a fairness report: shuffle stats, the exact 133M-hand evaluator check, rules edge-case tests | Rewrite and record the high-frequency booth lines |
 | **2** | **Arcade Table** | L | Play a 6-max Sit & Go and the Arcade Ladder vs bots in the browser, on your phone. Placeholder art. | Write bot personalities, bios and taunts; react to the neon look in a playable build |
 | **3** | **The Booth** | M | Mixer, custom music loader, ducking, commentary director, subtitles. Your recordings drop straight in. | Record the rest; curate the default soundtrack; tune the mix |
 | **4** | **Avatars and Ring Names** | M | Avatar editor, emotes, ring-name intros, totems displayed on the cards | Ring-name list, avatar wardrobe wish list, totem world decision |
 | **5** | **Homies Online** | XL | Private tables with friends through invite codes. Accounts. "Verify this hand." | Run a real home-game playtest |
 | **6** | **Totem Economy** | L | Minting, history records, Moment Totems, trading | Totem lore and naming |
 | **7** | **Polish and Launch Prep** | M | Accessibility pass, instant replay, Shuffle Lab, legal review checklist, PWA install | Integrity charter copy, "How we deal" page |
+
+**Phase 1 is built.** `npm run play` plays a terminal game against bots, with "verify this hand" after every hand. `npm run fairness` writes the [fairness report](../reports/fairness-report.md). The engine has 72 tests, including a fuzz test of 4,000 random hands and the exact count of all 133,784,560 seven-card hands. A separate Python checker reproduces any deal from its seeds. The technical write-up is [FAIRNESS.md](./FAIRNESS.md).
 
 **Why single-player first:** fairness, arcade feel, the booth and avatars can all be built and proven without servers, accounts or databases. Multiplayer and trading are the biggest jump in complexity, so they come after the fun is proven.
 
@@ -442,6 +444,8 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 | 8 | Default soundtrack | **Decided:** openly licensed (CC0 or CC BY) for now, swappable (§7.3) |
 | 9 | Table size | **Decided:** 6-max default, 2–9 supported |
 | 10 | Totem world | **Open:** needed by Phase 4 |
+| 11 | Button when a player busts | **Proposed (Phase 1):** moving button: it goes to the next seat with chips. Simple and common in home games. The alternative is the casino "dead button" rule. |
+| 12 | Showdown | **Proposed (Phase 1):** every hand still in is shown. Mucking a losing hand can come later. |
 
 ---
 

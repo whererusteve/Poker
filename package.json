@@ -1,0 +1,27 @@
+{
+  "name": "poker",
+  "private": true,
+  "description": "No-Limit Hold'em, arcade style, with a provably fair dealer.",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p packages/engine --noEmit",
+    "check": "npm run typecheck && npm test",
+    "play": "tsx packages/engine/cli/play.ts",
+    "fairness": "tsx scripts/fairness-report.ts",
+    "fairness:quick": "tsx scripts/fairness-report.ts --quick"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
