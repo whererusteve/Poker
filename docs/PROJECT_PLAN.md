@@ -1,7 +1,7 @@
 # [Working Title]: No-Limit Hold'em, Arcade Edition
-## Project Plan, v0.3
+## Project Plan, v0.4
 
-**Status:** Phase 1, "The Honest Dealer", is built (see §13). Phase 2, the arcade table, is next. The core decisions are in the decision log (§15).
+**Status:** Phases 1 and 2 are built (see §13): the honest dealer, and the arcade table you can play in a browser. Phase 2 is waiting on your bot writing. Phase 3, the booth, is next. The core decisions are in the decision log (§15).
 **Lines marked "→ Still open"** are decisions that remain. None of them blocks Phase 2.
 **Companion doc:** [`SOUNDBITES.md`](./SOUNDBITES.md) is the booth script and recording spec.
 
@@ -145,7 +145,7 @@ These are where poker apps usually get it wrong. Each one gets its own tests:
 - All-in: the grid floor speeds up and the sun pulses in time with the heartbeat SFX
 - Big win: the winner's ring name flickers on like a neon sign
 - Bad beat: a quick VHS "tracking glitch"
-- Phaser has glow, bloom, vignette and screen-curve effects built in, so most of this is configuration, not custom graphics code
+- The table is built from ordinary web page parts styled with CSS, so the glow, grid and flicker are styling rather than custom graphics code (see §12.3 for why this changed from Phaser)
 
 **Two guardrails**
 - **Low-effects mode:** glow and bloom are hard work for older phones. One switch turns them down, and the game suggests it if the frame rate drops.
@@ -384,12 +384,14 @@ poker/
 | Job | Tool | Why |
 |---|---|---|
 | Language | **TypeScript** | JavaScript with labels on everything, so mistakes show up before the game runs |
-| Table and animation | **Phaser** | 2D game framework with tweens, particles and screen shake built in |
+| Table and animation | **React + CSS** (changed from Phaser in Phase 2) | Text stays crisp at any size, screen readers can read the table, and the browser tests can press real buttons. Phaser stays an option if a later effect needs it. |
 | Menus, avatar editor, trading | **React** | The standard for app-style screens |
 | Audio | **Web Audio API** | Built into browsers. Real buses, gain automation, filters for ducking. |
 | Online play | **Node.js + WebSockets** (likely Colyseus) | Real-time multiplayer rooms |
 | Data | **SQLite → Postgres** | Accounts, totems, trade history, hand histories |
 | Tests | **Vitest** | Fast test runner for the fairness and rules suites |
+| Browser tests | **Playwright** | Plays the built game in a real browser at phone and laptop sizes |
+| Build | **Vite** | Turns the code into a fast, small website; reloads instantly while you edit |
 | Fonts | **Open-license fonts** (SIL OFL), shipped with the app | Free to use and ship, with no calls out to font services |
 
 ---
@@ -402,7 +404,7 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 |---|---|---|---|---|
 | **0** | Plan | S | This document, agreed | Decisions made; first pass on the booth script |
 | **1** ✅ | **The Honest Dealer** | M | A text-only game in the terminal, plus a fairness report: shuffle stats, the exact 133M-hand evaluator check, rules edge-case tests | Rewrite and record the high-frequency booth lines |
-| **2** | **Arcade Table** | L | Play a 6-max Sit & Go and the Arcade Ladder vs bots in the browser, on your phone. Placeholder art. | Write bot personalities, bios and taunts; react to the neon look in a playable build |
+| **2** ✅ | **Arcade Table** | L | Play a 6-max Sit & Go and the Arcade Ladder vs bots in the browser, on your phone. Placeholder art. | Write bot personalities, bios and taunts; react to the neon look in a playable build |
 | **3** | **The Booth** | M | Mixer, custom music loader, ducking, commentary director, subtitles. Your recordings drop straight in. | Record the rest; curate the default soundtrack; tune the mix |
 | **4** | **Avatars and Ring Names** | M | Avatar editor, emotes, ring-name intros, totems displayed on the cards | Ring-name list, avatar wardrobe wish list, totem world decision |
 | **5** | **Homies Online** | XL | Private tables with friends through invite codes. Accounts. "Verify this hand." | Run a real home-game playtest |
@@ -410,6 +412,13 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 | **7** | **Polish and Launch Prep** | M | Accessibility pass, instant replay, Shuffle Lab, legal review checklist, PWA install | Integrity charter copy, "How we deal" page |
 
 **Phase 1 is built.** `npm run play` plays a terminal game against bots, with "verify this hand" after every hand. `npm run fairness` writes the [fairness report](../reports/fairness-report.md). The engine has 72 tests, including a fuzz test of 4,000 random hands and the exact count of all 133,784,560 seven-card hands. A separate Python checker reproduces any deal from its seeds. The technical write-up is [FAIRNESS.md](./FAIRNESS.md).
+
+**Phase 2 is built.** `npm run dev` opens the game in a browser. It has the three single-player modes from §5.3:
+- the **Arcade Ladder**: six bosses heads-up, CONTINUE? with a 10-second countdown and a credits count, and a title at the top
+- **Quick Sit & Go** for 2–9 players at Normal, Turbo or Hyper speed
+- the **Heads-Up Duel** with a VS intro
+
+The table works on a phone and a laptop. It has the ALL IN splash, screen shake, the neon-sign win, the live win-chance bars when everyone is all in, and a deal checker (✔) that verifies every hand. The settings are a four-colour deck, reduce motion, low effects, scanlines, text size, game speed and an optional shot clock. The game can be installed to a home screen and opens offline. The bots are now steered by your content file (§5.4) and think in real win chances after the flop. 106 tests plus 10 browser tests run on every change. Art is placeholder, and every name, bio and taunt in `content/bots.yaml` is waiting for your words.
 
 **Why single-player first:** fairness, arcade feel, the booth and avatars can all be built and proven without servers, accounts or databases. Multiplayer and trading are the biggest jump in complexity, so they come after the fun is proven.
 
@@ -446,6 +455,10 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 | 10 | Totem world | **Open:** needed by Phase 4 |
 | 11 | Button when a player busts | **Proposed (Phase 1):** moving button: it goes to the next seat with chips. Simple and common in home games. The alternative is the casino "dead button" rule. |
 | 12 | Showdown | **Proposed (Phase 1):** every hand still in is shown. Mucking a losing hand can come later. |
+| 13 | Table drawing | **Proposed (Phase 2):** React and CSS instead of Phaser (§12.3) |
+| 14 | Blind speeds | **Proposed (Phase 2):** blinds go up every 10 hands at Normal, 6 at Turbo and 3 at Hyper, from 10/20 |
+| 15 | Ladder CONTINUE? | **Proposed (Phase 2):** bust and you get 10 seconds to continue. Continuing replays the same boss with a fresh stack and adds one to your credits count. Giving up starts the ladder over. The title is earned now; the totem arrives with totems in Phase 4. |
+| 16 | Shot clock | **Proposed (Phase 2):** off by default, with 15 s or 30 s in settings. When it runs out, the game checks for you if that's free, and folds if it isn't. |
 
 ---
 

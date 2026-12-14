@@ -4,21 +4,27 @@
   "description": "No-Limit Hold'em, arcade style, with a provably fair dealer.",
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
+    "dev": "npm run dev -w @poker/client",
+    "build": "npm run build -w @poker/client",
+    "preview": "npm run preview -w @poker/client",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p packages/engine --noEmit",
+    "typecheck": "tsc -p packages/engine --noEmit && tsc -p apps/client --noEmit",
     "check": "npm run typecheck && npm test",
     "play": "tsx packages/engine/cli/play.ts",
     "fairness": "tsx scripts/fairness-report.ts",
-    "fairness:quick": "tsx scripts/fairness-report.ts --quick"
+    "fairness:quick": "tsx scripts/fairness-report.ts --quick",
+    "e2e": "npm run build && playwright test -c apps/client/playwright.config.ts"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",

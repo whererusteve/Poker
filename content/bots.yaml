@@ -1,0 +1,147 @@
+# ───────────────────────────────────────────────────────────────────────────
+#  BOT PERSONALITIES  ·  this file is yours
+# ───────────────────────────────────────────────────────────────────────────
+#
+#  Everything here is placeholder text, waiting for your rewrite: names, ring
+#  names, bios and taunts. Change any of it, save, and reload the game.
+#  `npm test` checks this file and tells you in plain words if something's off.
+#
+#  Each bot is one block that starts with "- id:".
+#
+#  id         Short label the game uses inside (letters, numbers, dashes).
+#             The ladder file points at bots by id, so if you change an id,
+#             change it there too.
+#  name       Shown under the seat.
+#  ringName   The neon-sign name for VS screens and big wins. Optional.
+#  bio        A sentence or two for the VS screen. Optional.
+#  color      Neon ring around the avatar: magenta, cyan, orange, yellow or violet.
+#  play       How it plays. Each number runs from 0 to 1:
+#               looseness   0 = only plays great hands      1 = plays almost anything
+#               aggression  0 = mostly calls                1 = bets and raises a lot
+#               bluff       how often it bets with nothing (0.05 is rare, 0.3 is a lot)
+#               skill       0 = beginner                    1 = sharp
+#             Skill only ever means better decisions. No bot sees your cards.
+#  taunts     Lines that pop up in a speech bubble. Each moment is a list of
+#             lines and the game picks one at random. Leave a list empty (or
+#             leave the moment out) and the bot stays quiet then. Moments:
+#               hello       the start of a heads-up or ladder match
+#               allIn       it goes all in
+#               bigWin      it wins a big pot
+#               knockout    it knocks you out
+#               busted      it gets knocked out
+#
+#  YAML tips: indent with spaces, never tabs. Wrap a line in "double quotes"
+#  if it contains a colon or a # sign.
+#
+#  An example of taunts, written out (copy the shape, not the words):
+#    taunts:
+#      hello: ["first line", "another line"]
+#      bigWin:
+#        - "a line"
+#        - "a second line"
+# ───────────────────────────────────────────────────────────────────────────
+
+bots:
+  - id: rookie
+    name: The Rookie
+    ringName: THE ROOKIE
+    bio: Plays a bit of everything and hasn't learned when to let go. # placeholder
+    color: cyan
+    play: { looseness: 0.7, aggression: 0.3, bluff: 0.05, skill: 0.1 }
+    taunts:
+      hello: []
+      allIn: []
+      bigWin: []
+      knockout: []
+      busted: []
+
+  - id: station
+    name: The Calling Station
+    ringName: THE CALLING STATION
+    bio: Calls. And calls. Good luck bluffing this one. # placeholder
+    color: yellow
+    play: { looseness: 0.85, aggression: 0.1, bluff: 0.02, skill: 0.2 }
+    taunts:
+      hello: []
+      allIn: []
+      bigWin: []
+      knockout: []
+      busted: []
+
+  - id: rock
+    name: The Rock
+    ringName: THE ROCK
+    bio: Plays very few hands. When it bets, it has it. # placeholder
+    color: violet
+    play: { looseness: 0.1, aggression: 0.35, bluff: 0.02, skill: 0.5 }
+    taunts:
+      hello: []
+      allIn: []
+      bigWin: []
+      knockout: []
+      busted: []
+
+  - id: maniac
+    name: The Maniac
+    ringName: THE MANIAC
+    bio: Raises everything. Sometimes it even has a hand. # placeholder
+    color: orange
+    play: { looseness: 0.9, aggression: 0.95, bluff: 0.35, skill: 0.4 }
+    taunts:
+      hello: []
+      allIn: []
+      bigWin: []
+      knockout: []
+      busted: []
+
+  - id: grinder
+    name: The Grinder
+    ringName: THE GRINDER
+    bio: Solid, patient, hard to read. # placeholder
+    color: cyan
+    play: { looseness: 0.35, aggression: 0.55, bluff: 0.08, skill: 0.65 }
+    taunts:
+      hello: []
+      allIn: []
+      bigWin: []
+      knockout: []
+      busted: []
+
+  - id: gambler
+    name: The Gambler
+    ringName: THE GAMBLER
+    bio: Loves a coin flip. Hates folding. # placeholder
+    color: magenta
+    play: { looseness: 0.75, aggression: 0.7, bluff: 0.2, skill: 0.45 }
+    taunts:
+      hello: []
+      allIn: []
+      bigWin: []
+      knockout: []
+      busted: []
+
+  - id: shark
+    name: The Shark
+    ringName: THE SHARK
+    bio: Tight, aggressive and patient. Waits for your mistake. # placeholder
+    color: magenta
+    play: { looseness: 0.4, aggression: 0.75, bluff: 0.12, skill: 0.85 }
+    taunts:
+      hello: []
+      allIn: []
+      bigWin: []
+      knockout: []
+      busted: []
+
+  - id: wildcard
+    name: The Wildcard
+    ringName: THE WILDCARD
+    bio: You never know what's coming next. # placeholder
+    color: yellow
+    play: { looseness: 0.6, aggression: 0.8, bluff: 0.25, skill: 0.95 }
+    taunts:
+      hello: []
+      allIn: []
+      bigWin: []
+      knockout: []
+      busted: []

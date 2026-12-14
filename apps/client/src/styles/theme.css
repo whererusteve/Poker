@@ -1,0 +1,137 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Theme: the style tile's tokens (docs/design/STYLE_TILE.md).
+   Change a colour here and it changes everywhere.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --midnight: #0d0221;
+  --panel: #150833;
+  --panel-2: #1e0c47;
+  --magenta: #ff2a6d;
+  --cyan: #05d9e8;
+  --orange: #ff6c11;
+  --yellow: #ffd319;
+  --violet: #7b2ff7;
+  --white: #f5f3ff;
+  --muted: #b9aedc;
+  --card-face: #f7f5ff;
+
+  --suit-black: #0d0221;
+  --suit-red: #d3003f;
+  --suit-blue: #0057d9;
+  --suit-green: #00804a;
+
+  --font-sign: 'Monoton', 'Audiowide', system-ui, sans-serif;
+  --font-display: 'Audiowide', system-ui, sans-serif;
+  --font-num: 'Orbitron', 'Audiowide', system-ui, sans-serif;
+  --font-ui: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* One dial for every glow. Low-effects mode turns it down. */
+  --g: 1;
+  --glow-m: 0 0 calc(2px * var(--g)) var(--magenta), 0 0 calc(8px * var(--g)) var(--magenta), 0 0 calc(22px * var(--g)) var(--magenta);
+  --glow-c: 0 0 calc(2px * var(--g)) var(--cyan), 0 0 calc(8px * var(--g)) var(--cyan), 0 0 calc(22px * var(--g)) var(--cyan);
+  --glow-sun: 0 0 calc(2px * var(--g)) var(--orange), 0 0 calc(10px * var(--g)) var(--orange), 0 0 calc(26px * var(--g)) var(--orange);
+  --box-m: 0 0 calc(14px * var(--g)) var(--magenta);
+  --box-c: 0 0 calc(14px * var(--g)) var(--cyan);
+  --box-sun: 0 0 calc(12px * var(--g)) var(--orange);
+
+  --radius: 14px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+
+  color-scheme: dark;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--white);
+  background: var(--midnight);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root[data-text-size='large'] { font-size: 18px; }
+:root[data-text-size='larger'] { font-size: 20px; }
+:root[data-low-effects='true'] { --g: 0.35; }
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { overflow: hidden; overscroll-behavior: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Scanlines over everything (switchable). */
+.scanlines {
+  position: fixed; inset: 0; z-index: 50; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 4px);
+}
+:root[data-scanlines='false'] .scanlines,
+:root[data-low-effects='true'] .scanlines { display: none; }
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
+  min-height: 48px; padding: 0.6em 1.3em;
+  border-radius: 12px; border: 2px solid var(--cyan);
+  background: rgba(5, 217, 232, 0.08);
+  font-family: var(--font-display); font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--white);
+  box-shadow: var(--box-c), inset 0 0 calc(10px * var(--g)) rgba(5, 217, 232, 0.25);
+  transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+}
+.btn:hover { background: rgba(5, 217, 232, 0.16); }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+.btn.magenta { border-color: var(--magenta); background: rgba(255, 42, 109, 0.1); box-shadow: var(--box-m), inset 0 0 calc(10px * var(--g)) rgba(255, 42, 109, 0.25); }
+.btn.magenta:hover { background: rgba(255, 42, 109, 0.2); }
+.btn.solid { background: var(--magenta); color: #fff; }
+.btn.solid:hover { background: #ff4a83; }
+.btn.sun { border-color: var(--orange); background: linear-gradient(90deg, var(--orange), var(--yellow)); color: var(--midnight); box-shadow: var(--box-sun); }
+.btn.ghost { border-color: rgba(185, 174, 220, 0.35); background: rgba(13, 2, 33, 0.6); box-shadow: none; font-family: var(--font-ui); text-transform: none; letter-spacing: 0; }
+.btn.small { min-height: 36px; padding: 0.3em 0.8em; font-size: 0.85rem; }
+.btn.icon { min-height: 40px; min-width: 40px; padding: 0.3em; border-radius: 50%; font-family: var(--font-ui); text-transform: none; letter-spacing: 0; }
+
+/* ── Panels and type ─────────────────────────────────────────────────── */
+
+.panel {
+  background: rgba(21, 8, 51, 0.92);
+  border: 1px solid rgba(5, 217, 232, 0.25);
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.eyebrow {
+  font: 700 0.75rem/1.2 var(--font-ui);
+  letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+.num { font-family: var(--font-num); font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+
+.neon-m { color: var(--white); text-shadow: var(--glow-m); }
+.neon-c { color: #e9fdff; text-shadow: var(--glow-c); }
+.neon-sun { color: var(--yellow); text-shadow: var(--glow-sun); }
+
+.color-magenta { --accent: var(--magenta); }
+.color-cyan { --accent: var(--cyan); }
+.color-orange { --accent: var(--orange); }
+.color-yellow { --accent: var(--yellow); }
+.color-violet { --accent: #a66bff; }
+
+/* ── Motion guardrails ───────────────────────────────────────────────── */
+:root[data-reduce-motion='true'] *,
+:root[data-reduce-motion='true'] *::before,
+:root[data-reduce-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

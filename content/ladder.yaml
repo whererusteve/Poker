@@ -1,0 +1,33 @@
+# ───────────────────────────────────────────────────────────────────────────
+#  THE ARCADE LADDER  ·  this file is yours
+# ───────────────────────────────────────────────────────────────────────────
+#
+#  The ladder is a run of heads-up boss matches, played in order from the
+#  top of the list. Lose a match and you get CONTINUE? with a fresh stack.
+#  The game counts how many continues you used, arcade style.
+#
+#  title          What you're called when you beat the last boss.
+#  startingStack  Chips each player starts every match with.
+#  rungs          The bosses, in order. Each one has:
+#                   boss     a bot id from bots.yaml
+#                   blinds   how fast the blinds go up: normal, turbo or hyper
+#
+#  The title below is placeholder text, waiting for your rewrite.
+# ───────────────────────────────────────────────────────────────────────────
+
+title: Ladder Champion
+startingStack: 1500
+
+rungs:
+  - boss: rookie
+    blinds: normal
+  - boss: station
+    blinds: normal
+  - boss: rock
+    blinds: normal
+  - boss: maniac
+    blinds: turbo
+  - boss: shark
+    blinds: turbo
+  - boss: wildcard
+    blinds: turbo

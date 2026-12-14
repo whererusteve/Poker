@@ -1,0 +1,110 @@
+/* Title, setup, VS and ladder screens. */
+
+.screen { position: fixed; inset: 0; }
+.screen-inner {
+  position: relative; z-index: 1; height: 100%; overflow: auto;
+  display: grid; place-items: center; align-content: center; gap: 20px;
+  padding: calc(20px + var(--safe-top)) 16px calc(20px + var(--safe-bottom));
+}
+
+/* ── Title ───────────────────────────────────────────────────────────── */
+.title-screen .screen-inner { align-content: start; padding-top: calc(7vh + var(--safe-top)); }
+.logo { margin: 0; display: grid; justify-items: center; line-height: 1; text-align: center; }
+.logo-top { font: 400 clamp(1rem, 4.5vw, 1.6rem)/1 var(--font-display); letter-spacing: 0.3em; text-transform: uppercase; }
+.logo-main {
+  font: 400 clamp(3.2rem, 17vw, 7.5rem)/1.05 var(--font-sign);
+  color: #fff; text-shadow: var(--glow-m);
+  animation: neon-on 1.2s steps(1, end) 0.3s both;
+}
+.menu { display: grid; gap: 12px; width: min(340px, 86vw); margin-top: 3vh; }
+.btn.big { min-height: 58px; font-size: 1.05rem; }
+.menu-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.menu-row .btn { font-size: 0.9rem; padding-inline: 0.5em; }
+.fineprint { color: var(--muted); font-size: 0.78rem; text-align: center; margin: 2vh 0 0; }
+
+/* ── Setup panels ────────────────────────────────────────────────────── */
+.setup { width: min(460px, 100%); padding: 22px; display: grid; gap: 14px; }
+.setup.wide { width: min(760px, 100%); }
+.setup h2 { margin: 0; font: 400 1.6rem/1.2 var(--font-display); }
+.field { display: grid; gap: 8px; }
+.stepper { display: flex; align-items: center; gap: 18px; }
+.big-num { font-size: 2.2rem; min-width: 2ch; text-align: center; color: var(--yellow); text-shadow: var(--glow-sun); }
+.setup .segmented { width: fit-content; }
+
+.bot-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.bot-card {
+  width: 100%; height: 100%; display: grid; justify-items: center; align-content: start; gap: 6px;
+  padding: 14px 10px; border-radius: 14px; text-align: center;
+  background: rgba(13, 2, 33, 0.7); border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.bot-card:hover, .bot-card:focus-visible { border-color: var(--accent); box-shadow: 0 0 calc(14px * var(--g)) var(--accent); }
+.bot-card:active { transform: scale(0.98); }
+.bot-card .avatar { width: 52px; font-size: 18px; }
+.bot-name { font: 400 0.95rem/1.2 var(--font-display); }
+.bot-bio { font-size: 0.78rem; color: var(--muted); }
+.skill { color: var(--yellow); font-size: 0.85rem; letter-spacing: 0.1em; }
+.skill .dim { color: rgba(185, 174, 220, 0.3); }
+
+.prose ol { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; }
+.prose li { line-height: 1.5; }
+.problems { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; color: #ffd0dc; font-size: 0.9rem; }
+
+/* ── VS screen ───────────────────────────────────────────────────────── */
+.vs-screen {
+  position: fixed; inset: 0; z-index: 20; cursor: pointer;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2vw;
+  padding: 6vh 5vw;
+}
+.vs-screen > *:not(.backdrop) { position: relative; z-index: 1; }
+.vs-side { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.vs-side.you { animation: slide-right 0.5s ease-out both; }
+.vs-side.them { animation: slide-left 0.5s ease-out both; }
+@keyframes slide-right { from { transform: translateX(-30vw); opacity: 0; } }
+@keyframes slide-left { from { transform: translateX(30vw); opacity: 0; } }
+.vs-avatar {
+  width: clamp(80px, 22vmin, 180px); aspect-ratio: 1; border-radius: 50%;
+  display: grid; place-items: center;
+  font: 400 clamp(1.4rem, 6vmin, 3rem)/1 var(--font-display);
+  background: radial-gradient(circle at 50% 35%, #2c0d63, #12052b);
+  border: 3px solid var(--accent, var(--cyan));
+  box-shadow: 0 0 calc(30px * var(--g)) var(--accent, var(--cyan));
+}
+.vs-side.you { --accent: var(--cyan); }
+.vs-name { font: 400 clamp(1.2rem, 5vmin, 2.4rem)/1.1 var(--font-display); }
+.ring-name { font-family: var(--font-sign); word-spacing: 0.3em; font-size: clamp(1.4rem, 6vmin, 3rem); color: #fff; text-shadow: 0 0 calc(2px * var(--g)) var(--accent, var(--magenta)), 0 0 calc(10px * var(--g)) var(--accent, var(--magenta)), 0 0 calc(24px * var(--g)) var(--accent, var(--magenta)); animation: neon-on 1s steps(1, end) 0.4s both; }
+.vs-bio { max-width: 32ch; color: var(--muted); font-size: 0.9rem; }
+.vs-mark {
+  justify-self: center;
+  font: 400 clamp(3rem, 16vmin, 8rem)/1 var(--font-display);
+  color: #fff4d6; transform: skewX(-10deg);
+  text-shadow: -4px 0 var(--magenta), 4px 0 var(--cyan), var(--glow-sun);
+  animation: pop 0.4s 0.35s ease-out both;
+}
+.vs-caption { position: absolute !important; top: calc(4vh + var(--safe-top)); left: 0; right: 0; text-align: center; }
+.vs-hint { position: absolute !important; bottom: calc(4vh + var(--safe-bottom)); left: 0; right: 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
+@media (max-aspect-ratio: 4/5) {
+  .vs-screen { grid-template-columns: 1fr; grid-template-rows: 1fr auto 1fr; }
+  .vs-side.you { animation-name: slide-down; }
+  .vs-side.them { animation-name: slide-up; }
+}
+@keyframes slide-down { from { transform: translateY(-30vh); opacity: 0; } }
+@keyframes slide-up { from { transform: translateY(30vh); opacity: 0; } }
+
+/* ── Ladder ──────────────────────────────────────────────────────────── */
+.ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rung {
+  display: grid; grid-template-columns: 2ch auto 1fr auto; align-items: center; gap: 12px;
+  padding: 8px 14px; border-radius: 12px;
+  background: rgba(13, 2, 33, 0.7); border: 1.5px solid rgba(185, 174, 220, 0.2);
+}
+.rung-no { color: var(--muted); }
+.rung-name { font: 400 1rem/1.2 var(--font-display); }
+.rung-tag { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+.rung.current { border-color: var(--orange); box-shadow: var(--box-sun); }
+.rung.current .rung-tag { color: var(--yellow); }
+.rung.beaten { opacity: 0.6; }
+.rung.beaten .rung-tag { color: var(--cyan); }
+.rung.locked { opacity: 0.75; }
+.champion-title { font-size: clamp(2rem, 9vw, 3.6rem); color: #fff; --accent: var(--yellow); margin: 4px 0; text-align: center; }
+.continue .big-splash { animation: neon-on 1s steps(1, end) both; }

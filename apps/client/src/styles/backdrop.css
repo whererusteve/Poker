@@ -1,0 +1,52 @@
+.backdrop {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  --horizon: 58%;
+}
+.backdrop .sky {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, #0d0221 0%, #1a0640 38%, #3b0d62 var(--horizon), #0d0221 calc(var(--horizon) + 0.1%));
+}
+.backdrop .star { position: absolute; border-radius: 50%; background: var(--white); }
+
+.backdrop .sun {
+  position: absolute; left: 50%; bottom: calc(100% - var(--horizon));
+  width: min(46vmin, 420px); aspect-ratio: 1; transform: translate(-50%, 46%);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--yellow) 0%, var(--orange) 55%, var(--magenta) 100%);
+  /* The classic stripes: gaps that widen toward the bottom of the sun. */
+  -webkit-mask-image: linear-gradient(180deg, #000 0 48%, transparent 48% 51%, #000 51% 60%, transparent 60% 64%, #000 64% 71%, transparent 71% 76%, #000 76% 82%, transparent 82% 88%, #000 88% 93%, transparent 93% 100%);
+          mask-image: linear-gradient(180deg, #000 0 48%, transparent 48% 51%, #000 51% 60%, transparent 60% 64%, #000 64% 71%, transparent 71% 76%, #000 76% 82%, transparent 82% 88%, #000 88% 93%, transparent 93% 100%);
+  filter: drop-shadow(0 0 calc(24px * var(--g)) rgba(255, 108, 17, 0.7));
+  opacity: 0.9;
+}
+.backdrop .horizon {
+  position: absolute; left: 0; right: 0; top: var(--horizon); height: 2px;
+  background: var(--magenta); box-shadow: var(--box-m);
+}
+.backdrop .floor {
+  position: absolute; left: 0; right: 0; top: var(--horizon); bottom: 0; overflow: hidden;
+  perspective: 240px; perspective-origin: 50% 0;
+}
+.backdrop .grid {
+  position: absolute; left: -50%; width: 200%; top: 0; height: 200%;
+  background-image:
+    linear-gradient(rgba(255, 42, 109, 0.85) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(255, 42, 109, 0.85) 2px, transparent 2px);
+  background-size: 72px 48px;
+  transform: rotateX(64deg); transform-origin: 50% 0;
+  animation: grid-roll 2.4s linear infinite;
+}
+.backdrop .floor-fade {
+  position: absolute; inset: 0 0 auto; height: 40%;
+  background: linear-gradient(#0d0221, rgba(13, 2, 33, 0));
+}
+@keyframes grid-roll { from { background-position: 0 0; } to { background-position: 0 48px; } }
+
+/* All in: the floor races and the sun breathes (slow enough to stay well under 3 flashes a second). */
+.backdrop.hype .grid { animation-duration: 0.6s; }
+.backdrop.hype .sun { animation: sun-pulse 1.1s ease-in-out infinite; }
+@keyframes sun-pulse { 0%, 100% { opacity: 0.9; } 50% { opacity: 1; filter: drop-shadow(0 0 calc(40px * var(--g)) rgba(255, 108, 17, 0.95)); } }
+
+:root[data-low-effects='true'] .backdrop .grid,
+:root[data-reduce-motion='true'] .backdrop .grid { animation: none; }
+:root[data-low-effects='true'] .backdrop .sun { filter: none; }

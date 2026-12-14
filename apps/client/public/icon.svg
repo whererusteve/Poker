@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App icon: a striped synthwave sun over a neon grid, with a spade in front. Placeholder art. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d0221"/>
+      <stop offset="1" stop-color="#2c0d63"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd319"/>
+      <stop offset="0.55" stop-color="#ff6c11"/>
+      <stop offset="1" stop-color="#ff2a6d"/>
+    </linearGradient>
+    <mask id="stripes">
+      <rect width="512" height="512" fill="#fff"/>
+      <rect y="262" width="512" height="10" fill="#000"/>
+      <rect y="288" width="512" height="13" fill="#000"/>
+      <rect y="316" width="512" height="16" fill="#000"/>
+    </mask>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="9" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="url(#sky)"/>
+  <circle cx="256" cy="250" r="138" fill="url(#sun)" mask="url(#stripes)"/>
+  <rect y="340" width="512" height="172" fill="#0d0221"/>
+  <g stroke="#ff2a6d" stroke-width="4" fill="none" opacity="0.9">
+    <line x1="0" y1="340" x2="512" y2="340" stroke-width="6"/>
+    <line x1="0" y1="372" x2="512" y2="372"/>
+    <line x1="0" y1="414" x2="512" y2="414"/>
+    <line x1="0" y1="470" x2="512" y2="470"/>
+    <line x1="256" y1="340" x2="256" y2="512"/>
+    <line x1="200" y1="340" x2="120" y2="512"/>
+    <line x1="312" y1="340" x2="392" y2="512"/>
+    <line x1="144" y1="340" x2="-10" y2="512"/>
+    <line x1="368" y1="340" x2="522" y2="512"/>
+  </g>
+  <path filter="url(#glow)" fill="#f5f3ff" stroke="#05d9e8" stroke-width="8" stroke-linejoin="round"
+    d="M256 150 C300 205 352 236 352 286 C352 318 328 340 300 340 C284 340 270 333 262 322 C266 352 276 372 296 388 L216 388 C236 372 246 352 250 322 C242 333 228 340 212 340 C184 340 160 318 160 286 C160 236 212 205 256 150 Z"/>
+</svg>

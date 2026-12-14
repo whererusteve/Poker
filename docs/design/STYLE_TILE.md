@@ -1,6 +1,6 @@
 # Style tile v0.1: neon synthwave
 
-**Live canvas (private to Steve):** https://claude.ai/artifact/Bg1XZvavDZNf93qu2d7eHS
+**Live canvas (private to the project owner):** https://claude.ai/artifact/Bg1XZvavDZNf93qu2d7eHS
 **Source archived here:** [`style-tile-v0.1.dc.html`](./style-tile-v0.1.dc.html). This is the canvas file as published on 2026-12-12. It needs the canvas editor's runtime to render, so open the link above to see it.
 
 The tile is the reference look for the Phase 2 browser table. The values below are the ones the code will use. If the tile changes, update this file in the same commit.
@@ -41,7 +41,7 @@ All four are under the SIL Open Font License, so they're free to ship with the a
 
 ## Open feedback on the tile
 
-These are still waiting for Steve's reaction. The defaults in brackets are what the build uses until then.
+These are still waiting for the project owner's reaction. The defaults in brackets are what the build uses until then.
 - Glow level: house strength, louder or quieter? *(default: as on the tile)*
 - Title scene: keep the sun and Coast Mountains silhouette? *(default: keep)*
 - Card faces: bright white, or tinted? *(default: bright white, for readability)*

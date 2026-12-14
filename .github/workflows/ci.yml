@@ -35,6 +35,28 @@ jobs:
       - name: Independent Python verifier agrees on the test vector
         run: python3 scripts/verify_deal.py --self-test
 
+  game-in-a-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+      - name: Build the game and play it on a phone-sized and a laptop-sized screen
+        run: npm run e2e
+      - name: Keep the failure details
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-results
+          path: apps/client/test-results
+          retention-days: 7
+
   fairness-report:
     if: github.event_name == 'workflow_dispatch' && inputs.full_fairness_report
     runs-on: ubuntu-latest
