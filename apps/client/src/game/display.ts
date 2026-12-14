@@ -232,6 +232,7 @@ export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): 
     }
     case 'action': {
       const seat = seatOf(e.seat);
+      s.toAct = null; // nobody is "thinking" until the next player is asked
       seat.stack -= e.amount;
       seat.bet = e.to;
       seat.allIn = e.allIn;
