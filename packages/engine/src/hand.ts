@@ -1,5 +1,5 @@
 import type { Card } from './cards';
-import { describeScore, evaluate } from './evaluator';
+import { describeAgainst, describeScore, evaluate } from './evaluator';
 import { buildPots } from './pots';
 import { isCompleteDeck } from './shuffle';
 
@@ -614,7 +614,8 @@ export class Hand {
       } else {
         const best = Math.max(...pot.eligible.map((s) => scores.get(s)!));
         winners = pot.eligible.filter((s) => scores.get(s) === best);
-        description = describeScore(best);
+        const losers = pot.eligible.map((s) => scores.get(s)!).filter((sc) => sc < best);
+        description = describeAgainst(best, losers);
       }
       winners = this.seatOrderFromButton(winners);
       const base = Math.floor(pot.amount / winners.length);

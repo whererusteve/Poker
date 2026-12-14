@@ -174,6 +174,31 @@ export function describeScore(score: number): string {
   }
 }
 
+/**
+ * Describe a winning hand, adding the kicker when that's what beat the others.
+ * "Pair of Fours" against a weaker hand, but "Pair of Fours, Ace kicker" when
+ * the loser also had a pair of fours. High cards and flushes list ranks down to
+ * the one that decided it: "Ace-King high", "Flush, Ace-Queen high".
+ */
+export function describeAgainst(score: number, others: readonly number[]): string {
+  const base = describeScore(score);
+  const close = others.filter((o) => o < score && describeScore(o) === base);
+  if (close.length === 0) return base;
+  const rival = Math.max(...close);
+  const mine = ranksIn(score);
+  const theirs = ranksIn(rival);
+  const decider = mine.findIndex((r, i) => r !== theirs[i]);
+  const cat = categoryOf(score);
+  if (cat === HandCategory.HighCard || cat === HandCategory.Flush) {
+    const ranks = mine.slice(0, decider + 1).map((r) => RANK_NAMES[r]).join('-');
+    return cat === HandCategory.Flush ? `Flush, ${ranks} high` : `${ranks} high`;
+  }
+  // Pairs, two pair, trips, quads: the made ranks come first, then the kickers.
+  const made = cat === HandCategory.TwoPair ? 2 : 1;
+  const kickers = mine.slice(made, decider + 1).map((r) => RANK_NAMES[r]);
+  return `${base}, ${kickers.join('-')} ${kickers.length === 1 ? 'kicker' : 'kickers'}`;
+}
+
 /** The five cards that make the best hand, for highlighting on the table. */
 export function bestFiveCards(cards: readonly Card[]): Card[] {
   const target = evaluate(cards);

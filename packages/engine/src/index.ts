@@ -9,4 +9,6 @@ export * from './pots';
 export * from './hand';
 export * from './table';
 export * from './bots/simple';
+export * from './bots/skilled';
 export * from './exhaustive';
+export * from './equity';
