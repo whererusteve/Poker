@@ -23,6 +23,9 @@ export interface ControllerOptions {
   pace?: () => number;
   /** Shot clock in seconds, read live from settings. 0 = off. */
   shotClock?: () => number;
+  /** For tests: see RunnerOptions. */
+  tableId?: string;
+  firstButton?: number;
 }
 
 export class GameController implements MatchController {

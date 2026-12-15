@@ -158,6 +158,8 @@
 .action-tag.check, .action-tag.call { border-color: var(--cyan); color: #e9fdff; }
 .action-tag.bet, .action-tag.raise { border-color: var(--magenta); color: var(--white); background: rgba(255, 42, 109, 0.25); }
 .action-tag.allin { border: none; color: var(--midnight); background: linear-gradient(90deg, var(--orange), var(--yellow)); }
+.action-tag.joining { border-color: var(--yellow); color: var(--yellow); }
+.seat.joining .plate { opacity: 0.75; }
 .seat.me .action-tag { position: absolute; top: -3.4cqmin; left: 0; }
 
 .equity { position: relative; width: 100%; height: max(14px, 3.2cqmin); border-radius: 999px; background: rgba(13, 2, 33, 0.9); overflow: hidden; border: 1px solid rgba(5, 217, 232, 0.4); }
@@ -261,7 +263,10 @@
 .presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .presets .btn.on { border-color: var(--yellow); color: var(--yellow); }
 
-.shot-clock { position: relative; max-width: 640px; height: 18px; margin: 0 auto 8px; border-radius: 999px; background: rgba(13, 2, 33, 0.8); overflow: hidden; border: 1px solid rgba(255, 108, 17, 0.5); }
+.shot-clock { position: relative; max-width: 640px; height: 18px; margin: 0 auto 8px; border-radius: 999px; background: rgba(13, 2, 33, 0.8); overflow: hidden; border: 1px solid rgba(255, 108, 17, 0.5); visibility: hidden; }
+.shot-clock.showing { visibility: visible; animation: clock-in 0.25s ease-out; box-shadow: var(--box-sun); }
+@keyframes clock-in { from { opacity: 0; transform: scaleX(0.9); } }
+[data-reduce-motion='true'] .shot-clock.showing { animation: none; }
 .shot-clock .fuse { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--magenta), var(--orange), var(--yellow)); transition: width 0.2s linear; }
 .shot-clock .num { position: relative; display: block; text-align: center; font-size: 0.7rem; line-height: 18px; text-shadow: 0 0 4px #000; }
 

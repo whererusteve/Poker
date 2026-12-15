@@ -128,4 +128,47 @@ describe('table', () => {
     expect(winners).toHaveLength(1);
     expect(winners[0]!.stack).toBe(total);
   });
+
+  it('seats a newcomer between hands: dealt in next hand, posting a big blind once', () => {
+    const table = new Table({
+      id: 'join',
+      seats: seats([1000, 1000, 1000]),
+      levels: [{ smallBlind: 50, bigBlind: 100 }],
+      dealer: new CryptoDealer(),
+      firstButton: 0,
+    });
+    table.startHand();
+    // Sits down mid-hand: not in this one.
+    const seat = table.addSeat({ id: 'new', name: 'Newcomer', stack: 1000 });
+    expect(seat).toBe(3);
+    expect(table.handSeat(seat)).toBeNull();
+    expect(table.owesBlind(seat)).toBe(true);
+    finishWithChecks(table);
+
+    const second = table.startHand();
+    expect(table.handSeats).toEqual([0, 1, 2, 3]);
+    const posted = second.publicView().events.filter((e) => e.type === 'blind' && table.tableSeat(e.seat) === seat);
+    expect(posted).toHaveLength(1);
+    expect(table.owesBlind(seat)).toBe(false);
+    finishWithChecks(table);
+    expect(table.seats.reduce((a, s) => a + s.stack, 0)).toBe(4000);
+
+    // Only once: the third hand has no post.
+    const third = table.startHand();
+    expect(third.publicView().events.some((e) => e.type === 'blind' && e.blind === 'post')).toBe(false);
+  });
+
+  it('seats someone before the first hand without a post', () => {
+    const table = new Table({ id: 'early', seats: seats([1000, 1000]), levels: [{ smallBlind: 50, bigBlind: 100 }], dealer: new CryptoDealer(), firstButton: 0 });
+    const seat = table.addSeat({ id: 'early-bird', name: 'Early', stack: 1000 });
+    expect(table.owesBlind(seat)).toBe(false);
+    const hand = table.startHand();
+    expect(hand.publicView().events.some((e) => e.type === 'blind' && e.blind === 'post')).toBe(false);
+  });
+
+  it('keeps a table to ten seats', () => {
+    const table = new Table({ id: 'full', seats: seats(Array(10).fill(100)), levels: [{ smallBlind: 1, bigBlind: 2 }], dealer: new CryptoDealer() });
+    expect(() => table.addSeat({ id: 'eleven', name: 'Eleven', stack: 100 })).toThrow(RangeError);
+  });
 });
+

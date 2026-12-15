@@ -59,6 +59,7 @@ export function makeHand(overrides: Partial<HandConfig> & { stacks: number[]; ho
     smallBlind: overrides.smallBlind ?? 50,
     bigBlind: overrides.bigBlind ?? 100,
     deck: overrides.deck ?? stackedDeck({ button, hole: hole.map((h) => h || ''), board: overrides.board ?? '' }),
+    posts: overrides.posts,
   });
 }
 

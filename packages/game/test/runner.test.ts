@@ -235,6 +235,71 @@ describe('a screen checking a reveal for itself', () => {
     expect(late.checks.find((c) => c.label.includes('seed went into'))?.ok).toBe(true);
   });
 
+  it('seats a friend mid-game: they post a big blind to join, play to the end, and everyone agrees on the places', async () => {
+    const setup: MatchSetup = { kind: 'online', contestants: table(2, 1), startingStack: 600, speed: 'hyper' };
+    const scheduler = new ManualScheduler();
+    const seats = [0, 1];
+    const viewers = seats.map((seat) => new Viewer(setup.contestants, setup.startingStack, seat, { scheduler }));
+    const log: { to: Audience; msg: TableMsg }[] = [];
+    const runner = new MatchRunner(
+      setup,
+      { scheduler, rng: seeded('bots-late'), dealer: new ProvablyFairDealer(), pace: () => 0, shotClock: () => 30, reveal: 'end' },
+      (to, msg) => {
+        log.push({ to, msg });
+        seats.forEach((seat, i) => {
+          if (to === 'all' || to === seat) viewers[i]!.receive(msg);
+        });
+      },
+    );
+    const rngs = [seeded('late-0'), seeded('late-1'), seeded('late-2')];
+    const step = async () => {
+      const turn = viewers.findIndex((v) => v.getState().prompt);
+      if (turn >= 0) {
+        expect(runner.act(seats[turn]!, autopilot(viewers[turn]!.getState(), rngs[turn]!))).toBeNull();
+        return;
+      }
+      if (!scheduler.runNext()) throw new Error('Stuck');
+      await Promise.resolve();
+    };
+
+    runner.start();
+    for (let i = 0; i < 100_000 && viewers[0]!.getState().handNumber < 3; i++) await step();
+    expect(runner.isOver).toBe(false);
+
+    // A friend arrives. They catch up the way a reconnecting player does, then watch live.
+    const late = runner.seat({ profile: null, name: 'Late' })!;
+    expect(late).toBe(3);
+    expect(runner.seatCount).toBe(4);
+    const lateViewer = new Viewer(setup.contestants, setup.startingStack, late, { scheduler });
+    lateViewer.replay(log.filter((e) => e.to === 'all' || e.to === late).map((e) => e.msg));
+    seats.push(late);
+    viewers.push(lateViewer);
+    expect(lateViewer.getState().seats[late]).toMatchObject({ isMe: true, joining: true, stack: 600 });
+    expect(viewers[0]!.getState().seats).toHaveLength(4);
+
+    for (let i = 0; i < 800_000 && !runner.isOver; i++) await step();
+    expect(runner.isOver).toBe(true);
+
+    // Their first hand: a big blind, as a post or as the big blind itself.
+    const firstHand = log.findIndex((e) => e.msg.t === 'hand' && e.msg.tableSeats.includes(late));
+    const hand = log[firstHand]!.msg as Extract<TableMsg, { t: 'hand' }>;
+    const blinds = log.slice(firstHand).flatMap((e) => (e.msg.t === 'event' && e.msg.e.type === 'blind' ? [e.msg.e] : [])).slice(0, 3);
+    const theirs = blinds.find((b) => b.seat === hand.tableSeats.indexOf(late));
+    expect(theirs?.blind === 'post' || theirs?.blind === 'big').toBe(true);
+    // Only one post, ever.
+    expect(log.filter((e) => e.msg.t === 'event' && e.msg.e.type === 'blind' && e.msg.e.blind === 'post')).toHaveLength(theirs?.blind === 'post' ? 1 : 0);
+
+    // Four places, the same on every screen, and every deal checks out on the newcomer's screen too.
+    for (const v of viewers) {
+      const state = v.getState();
+      expect(state.standings.map((x) => x.place).sort()).toEqual([1, 2, 3, 4]);
+      expect(state.standings).toEqual(viewers[0]!.getState().standings);
+      expect(state.history.every((h) => h.reveal?.ok)).toBe(true);
+      if (state.result) expect(state.result.of).toBe(4);
+    }
+    expect(lateViewer.getState().result?.place).toBe(lateViewer.getState().standings.find((x) => x.seat === late)!.place);
+  });
+
   it('knows exactly where each player’s cards and the board come off the deck', () => {
     const rng = seeded('deal-order');
     for (let n = 2; n <= 9; n++) {

@@ -80,6 +80,8 @@ export class Table {
   private hand: Hand | null = null;
   private handSeatsMap: number[] = [];
   private fairness: FairnessRecord | null = null;
+  /** Table seats that have to post a big blind in their first hand. */
+  private readonly owesPost = new Set<number>();
 
   constructor(config: TableConfig) {
     if (config.seats.length < 2 || config.seats.length > 10) throw new RangeError('A table seats 2 to 10');
@@ -115,6 +117,27 @@ export class Table {
   /** The current hand's fairness record. Reveal it (with the hand's dealt cards) only when the hand is over. */
   get currentFairness(): FairnessRecord | null {
     return this.fairness;
+  }
+
+  /**
+   * Someone sits down after the game has started. They get the next seat
+   * round the table and are dealt in from the next hand, paying a big blind to
+   * join (see HandConfig.posts). Before the first hand, they just play.
+   * Returns their table seat.
+   */
+  addSeat(init: TableSeatInit): number {
+    if (this.seats.length >= 10) throw new RangeError('A table seats 2 to 10');
+    if (!Number.isSafeInteger(init.stack) || init.stack <= 0) throw new RangeError('A new seat needs chips');
+    if (this.seats.some((s) => s.id === init.id)) throw new RangeError(`Duplicate seat id ${init.id}`);
+    this.seats.push({ ...init });
+    const seat = this.seats.length - 1;
+    if (this.handNumber > 0) this.owesPost.add(seat);
+    return seat;
+  }
+
+  /** Whether a seat still has to post a big blind to be dealt in. */
+  owesBlind(seat: number): boolean {
+    return this.owesPost.has(seat);
   }
 
   seatsWithChips(): number[] {
@@ -155,6 +178,7 @@ export class Table {
     const { deck, fairness } = this.dealer.deal(handId);
     this.fairness = fairness;
     this.handSeatsMap = live;
+    const posts = live.flatMap((s, handSeat) => (this.owesPost.has(s) ? [handSeat] : []));
     this.hand = new Hand({
       handId,
       players: live.map((s) => ({ id: this.seats[s]!.id, stack: this.seats[s]!.stack })),
@@ -162,7 +186,9 @@ export class Table {
       smallBlind: level.smallBlind,
       bigBlind: level.bigBlind,
       deck,
+      posts,
     });
+    for (const s of live) this.owesPost.delete(s);
     return this.hand;
   }
 

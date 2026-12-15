@@ -179,11 +179,22 @@ export class Room {
 
   // --- Joining and leaving ----------------------------------------------------------
 
-  /** A new player at the table. Only while the room is in the lobby. */
+  /**
+   * A new player at the table. In the lobby they wait for the deal. During a
+   * game they sit down straight away, are dealt in from the next hand with the
+   * starting stack, and post a big blind to join.
+   */
   add(name: string, conn: Conn): Player {
-    if (this.match) throw new RoomError('in-progress', 'A game is under way at this table. Wait for it to finish, then join.');
-    if (this.players.length >= MAX_SEATS) throw new RoomError('room-full', 'This table is full.');
+    const m = this.match;
+    if (m ? m.runner.seatCount >= MAX_SEATS : this.players.length >= MAX_SEATS) {
+      throw new RoomError('room-full', m ? 'Every seat at this table is taken until this game ends.' : 'This table is full.');
+    }
     const player: Player = { id: hex(6), token: hex(16), name: this.uniqueName(name), conn: null, awaySince: null, left: false };
+    if (m) {
+      const seat = m.runner.seat({ profile: null, name: player.name });
+      if (seat === null) throw new RoomError('in-progress', 'This game is just finishing. Try again in a moment.');
+      m.seats.set(player.id, seat);
+    }
     this.players.push(player);
     if (!this.hostId) this.hostId = player.id;
     this.attach(player, conn);
@@ -261,7 +272,8 @@ export class Room {
   }
 
   private uniqueName(name: string): string {
-    const taken = new Set(this.players.map((p) => p.name.toLowerCase()));
+    const atTable = this.match?.runner.setup.contestants.map((c) => c.name) ?? [];
+    const taken = new Set([...this.players.map((p) => p.name), ...atTable].map((n) => n.toLowerCase()));
     if (!taken.has(name.toLowerCase())) return name;
     for (let n = 2; ; n++) {
       const suffix = ` ${n}`;

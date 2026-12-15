@@ -30,6 +30,14 @@ export interface HandConfig {
   bigBlind: number;
   /** A complete, already-shuffled 52-card deck. Cards come off the front. */
   deck: readonly Card[];
+  /**
+   * Seats that pay a big blind to be dealt in: players joining a game that's
+   * already under way. The post is live, like the big blind: it counts towards
+   * calling, and its owner can still check or raise when the action comes back.
+   * In the big blind's seat the big blind is the post; in the small blind's seat
+   * they post a full big blind instead of the small one.
+   */
+  posts?: readonly number[];
 }
 
 export type Action =
@@ -71,7 +79,8 @@ export type HandEvent =
       bigBlind: number;
       stacks: number[];
     }
-  | { type: 'blind'; seat: number; blind: 'small' | 'big'; amount: number; allIn: boolean }
+  /** `post`: a big blind paid to join the game (see HandConfig.posts). */
+  | { type: 'blind'; seat: number; blind: 'small' | 'big' | 'post'; amount: number; allIn: boolean }
   | { type: 'hole-cards-dealt' }
   | {
       type: 'action';
@@ -208,6 +217,10 @@ export class Hand {
     assertChips(config.bigBlind, 'bigBlind');
     if (config.smallBlind > config.bigBlind) throw new RangeError('smallBlind cannot exceed bigBlind');
     if (!isCompleteDeck(config.deck)) throw new RangeError('deck must hold all 52 cards exactly once');
+    const posts = new Set(config.posts ?? []);
+    for (const seat of posts) {
+      if (!Number.isInteger(seat) || seat < 0 || seat >= n) throw new RangeError('posts must be seat indexes');
+    }
     const ids = new Set<string>();
     config.players.forEach((p, i) => {
       assertChips(p.stack, `players[${i}].stack`);
@@ -256,8 +269,17 @@ export class Hand {
       stacks: this.startingStacks.slice(),
     });
 
-    this.postBlind(this.smallBlindSeat, 'small', this.smallBlind);
+    if (posts.has(this.smallBlindSeat) && this.smallBlindSeat !== this.bigBlindSeat) {
+      this.postBlind(this.smallBlindSeat, 'post', this.bigBlind);
+    } else {
+      this.postBlind(this.smallBlindSeat, 'small', this.smallBlind);
+    }
     this.postBlind(this.bigBlindSeat, 'big', this.bigBlind);
+    // Everyone else joining this hand, in seat order after the big blind.
+    for (let k = 1; k <= n; k++) {
+      const seat = (this.bigBlindSeat + k) % n;
+      if (posts.has(seat) && seat !== this.smallBlindSeat && seat !== this.bigBlindSeat) this.postBlind(seat, 'post', this.bigBlind);
+    }
     // The amount to call is the full big blind, even if the big blind is all-in for less.
     this.currentBet = this.bigBlind;
 
@@ -446,7 +468,7 @@ export class Hand {
     p.actedAtBet = this.currentBet;
   }
 
-  private postBlind(seat: number, blind: 'small' | 'big', size: number): void {
+  private postBlind(seat: number, blind: 'small' | 'big' | 'post', size: number): void {
     const p = this.player(seat);
     const amount = Math.min(size, p.stack);
     this.commit(p, amount);

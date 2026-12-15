@@ -99,6 +99,7 @@ function SeatView({ seat, x, y, state }: { seat: DisplaySeat; x: number; y: numb
     acting ? 'acting' : '',
     seat.folded ? 'folded' : '',
     seat.busted ? 'busted' : '',
+    seat.joining ? 'joining' : '',
     seat.winner ? 'winner' : '',
     y < 30 ? 'top' : '',
   ].filter(Boolean).join(' ');
@@ -108,7 +109,7 @@ function SeatView({ seat, x, y, state }: { seat: DisplaySeat; x: number; y: numb
   const label = seat.isMe ? 'You' : seat.name;
 
   return (
-    <div className={classes} style={{ left: `${x}%`, top: `${y}%` }} aria-label={`${label}, ${fmt(seat.stack)} chips${seat.folded ? ', folded' : ''}${seat.busted ? ', out' : ''}`}>
+    <div className={classes} style={{ left: `${x}%`, top: `${y}%` }} aria-label={`${label}, ${fmt(seat.stack)} chips${seat.folded ? ', folded' : ''}${seat.busted ? ', out' : ''}${seat.joining ? ', joins next hand' : ''}`}>
       {seat.bubble && (
         <div key={seat.bubble.id} className="bubble" role="status">
           {seat.bubble.text}
@@ -131,6 +132,7 @@ function SeatView({ seat, x, y, state }: { seat: DisplaySeat; x: number; y: numb
         </div>
       </div>
       {seat.action && !seat.busted && <div className={`action-tag ${seat.action.kind}`}>{seat.action.label}</div>}
+      {seat.joining && !seat.action && <div className="action-tag joining">NEXT HAND</div>}
       {seat.equity !== null && (
         <div className="equity" aria-label={`${Math.round(seat.equity * 100)} percent to win`}>
           <div className="equity-bar" style={{ width: `${seat.equity * 100}%` }} />

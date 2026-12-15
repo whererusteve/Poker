@@ -1,5 +1,5 @@
 import { verifyDeal, type Card, type HandEvent } from '@poker/engine';
-import { applyEvent, initialState, type Contestant, type DisplayState, type HandContext, type RevealCheck } from './display';
+import { applyEvent, initialState, newSeat, type Contestant, type DisplayState, type HandContext, type RevealCheck } from './display';
 import type { RevealedHand, TableMsg } from './messages';
 import { realScheduler, type Scheduler } from './runner';
 
@@ -68,7 +68,8 @@ export function dealMatchesNotes(
 export class Viewer {
   private state: DisplayState;
   private readonly listeners = new Set<() => void>();
-  private readonly contestants: readonly Contestant[];
+  /** Everyone at the table, including anyone who sat down mid-game. */
+  private readonly contestants: Contestant[];
   private readonly me: number;
   private readonly scheduler: Scheduler;
   private readonly equity: EquityFn | null;
@@ -83,7 +84,7 @@ export class Viewer {
   private disposed = false;
 
   constructor(contestants: readonly Contestant[], startingStack: number, me: number, options: ViewerOptions = {}) {
-    this.contestants = contestants;
+    this.contestants = contestants.slice();
     this.me = me;
     this.scheduler = options.scheduler ?? realScheduler;
     this.equity = options.equity ?? null;
@@ -175,6 +176,21 @@ export class Viewer {
       case 'bubble':
         this.bubble(m.seat, m.text);
         return;
+      case 'seated': {
+        // Seats only ever get added at the end, one at a time.
+        if (m.seat !== this.contestants.length) return;
+        this.contestants.push(m.contestant);
+        const isMe = m.seat === this.me;
+        this.update((s) => {
+          s.seats = [...s.seats, { ...newSeat(m.seat, m.contestant, m.stack, isMe), joining: true }];
+          // Anyone already out finishes behind the newcomer: one place further down.
+          s.standings = s.standings.map((x) => ({ ...x, place: x.place + 1 }));
+          if (s.result) s.result = { ...s.result, place: s.result.place + 1, of: s.result.of + 1 };
+          const who = isMe ? 'You sit down' : `${m.contestant.name} sits down`;
+          s.log = [...s.log.slice(-79), { id: ++this.idCounter, text: `${who}, and ${isMe ? 'post' : 'posts'} a big blind next hand to join.` }];
+        });
+        return;
+      }
       case 'reveal':
         this.update((s) => {
           for (const h of m.hands) this.applyReveal(s, h);

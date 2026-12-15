@@ -101,6 +101,47 @@ test('two friends open a table, join by invite link, play, and one reconnects', 
   await guest.context().close();
 });
 
+test('a friend joins a game already under way, and is dealt in after posting a big blind', async ({ browser, viewport }) => {
+  const errors: string[] = [];
+  const host = await friend(browser, viewport, errors);
+  const guest = await friend(browser, viewport, errors);
+  const late = await friend(browser, viewport, errors);
+
+  await host.goto('/');
+  await host.getByRole('button', { name: 'Play with Friends' }).click();
+  await host.getByLabel('Your name at the table').fill('Riley');
+  await host.getByRole('button', { name: 'Open a table' }).click();
+  const code = (await host.locator('.room-code').textContent())!;
+  await guest.goto(`/?join=${code}`);
+  await guest.getByLabel('Your name at the table').fill('Sam');
+  await guest.getByRole('button', { name: 'Join' }).click();
+  await expect(host.locator('.player-list li')).toHaveCount(2);
+  await host.getByRole('button', { name: /Shuffle up/ }).click();
+  await expect(host.locator('.seat.me .hole .card.face')).toHaveCount(2, { timeout: 20_000 });
+
+  // The game is under way. A third friend opens the invite link and sits straight down.
+  await late.goto(`/?join=${code}`);
+  await late.getByLabel('Your name at the table').fill('Jo');
+  await late.getByRole('button', { name: 'Join' }).click();
+  await expect(late.locator('.seat')).toHaveCount(3, { timeout: 15_000 });
+  await expect(host.locator('.seat')).toHaveCount(3);
+  await expect(host.locator('.seat', { hasText: 'Jo' })).toBeVisible();
+
+  // Play on until the newcomer is dealt in.
+  const deadline = Date.now() + 90_000;
+  while ((await late.locator('.seat.me .hole .card.face').count()) < 2) {
+    if (Date.now() > deadline) throw new Error('The newcomer was never dealt in');
+    for (const page of [host, guest, late]) await checkOrCall(page);
+    await host.waitForTimeout(150);
+  }
+  // The hand log says how they got in: a big blind, posted or as the big blind itself.
+  await late.getByRole('button', { name: 'Hand log' }).click();
+  await expect(late.getByText(/You post (a big blind to join|the big blind)/).first()).toBeVisible();
+
+  expect(errors, 'browser console errors').toEqual([]);
+  for (const page of [host, guest, late]) await page.context().close();
+});
+
 test('a wrong code says so, and the table can be left', async ({ page }) => {
   await page.goto('/?join=ZZZZZZ');
   await page.getByLabel('Your name at the table').fill('Pat');

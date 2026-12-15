@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ProvablyFairDealer, exactEquity, randomInt, type Action, type RandomSource } from '@poker/engine';
 import { GameController, type MatchSetup } from '../src/index';
 import type { Contestant, DisplayState } from '../src/display';
-import { CONTENT, ManualScheduler, seeded, seededDealer } from './support';
+import { CONTENT, ManualScheduler, seeded, seededDealer, seededFairDealer } from './support';
 
 if (!CONTENT.ok) throw new Error(CONTENT.problems.join('\n'));
 const bots = CONTENT.content.bots;
@@ -40,7 +40,10 @@ async function runMatch(setup: MatchSetup, label: string, check: (s: DisplayStat
   const controller = new GameController(setup, {
     scheduler,
     rng,
-    dealer: new ProvablyFairDealer(),
+    // The same match every run, so a failure can be replayed.
+    dealer: seededFairDealer(label),
+    tableId: `test-${label}`,
+    firstButton: 0,
     pace: () => 0,
     equity: async (hands) => hands.map(() => 1 / hands.length),
   });

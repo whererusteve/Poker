@@ -1,5 +1,15 @@
 import { readFileSync } from 'node:fs';
-import { HmacStream, shuffledDeck, type Dealer, type RandomSource } from '@poker/engine';
+import {
+  FAIRNESS_SCHEME,
+  HmacStream,
+  commitTo,
+  deckFromSeeds,
+  randomInt,
+  shuffledDeck,
+  type Dealer,
+  type FairnessRecord,
+  type RandomSource,
+} from '@poker/engine';
 import { loadContent } from '../src/content';
 import type { Scheduler } from '../src/runner';
 
@@ -45,4 +55,17 @@ export function seeded(label: string): RandomSource {
 export function seededDealer(label: string): Dealer {
   const rng = seeded(`deals-${label}`);
   return { deal: () => ({ deck: shuffledDeck(rng), fairness: null }) };
+}
+
+/** A provably fair dealer whose seeds come from a fixed stream: checkable like the real one, and the same every run. */
+export function seededFairDealer(label: string): Dealer {
+  const rng = seeded(`fair-${label}`);
+  const hex = (bytes: number) => Array.from({ length: bytes }, () => randomInt(rng, 256).toString(16).padStart(2, '0')).join('');
+  return {
+    deal(handId) {
+      const serverSeed = hex(32);
+      const fairness: FairnessRecord = { scheme: FAIRNESS_SCHEME, serverSeed, clientSeeds: [hex(16)], handId, commitment: commitTo(serverSeed) };
+      return { deck: deckFromSeeds(fairness), fairness };
+    },
+  };
 }

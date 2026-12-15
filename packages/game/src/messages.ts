@@ -1,4 +1,5 @@
 import type { Action, Card, FairnessRecord, HandEvent, LegalActions } from '@poker/engine';
+import type { Contestant, DisplayState } from './display';
 
 /**
  * The messages between the dealer and the players' screens.
@@ -31,6 +32,8 @@ export type TableMsg =
   | { t: 'turn'; seat: number | null }
   /** Private: it's your turn. `ms` is how long until the clock acts for you. */
   | { t: 'prompt'; legal: LegalActions; ms: number | null }
+  /** Someone sat down in the middle of the game. They're dealt in from the next hand, posting a big blind. */
+  | { t: 'seated'; seat: number; contestant: Contestant; stack: number }
   /** A bot says something. */
   | { t: 'bubble'; seat: number; text: string }
   /** Seeds revealed, so every screen can check every deal for itself. */
@@ -46,7 +49,7 @@ export type Audience = 'all' | number;
 /** Anything a match screen can be driven by: the solo game or an online table. */
 export interface MatchController {
   subscribe(fn: () => void): () => void;
-  getState(): import('./display').DisplayState;
+  getState(): DisplayState;
   /** Your move. Returns a message if it isn't allowed. */
   act(action: Action): string | null;
 }

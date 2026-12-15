@@ -184,7 +184,7 @@ function narrate(e: HandEvent, hand: Hand): void {
     case 'hand-end':
       break;
     case 'blind': {
-      const amount = `the ${e.blind} blind ${neon.yellow(chips(e.amount))}`;
+      const amount = e.blind === 'post' ? `a big blind to join, ${neon.yellow(chips(e.amount))}` : `the ${e.blind} blind ${neon.yellow(chips(e.amount))}`;
       const allIn = e.allIn ? neon.orange(isHuman(e.seat) ? ' and are all in' : ' and is all in') : '';
       say(subject(e.seat, `posts ${amount}`, `post ${amount}`) + allIn);
       break;

@@ -44,6 +44,7 @@ function runRandomHand(rng: RandomSource, index: number, seen: Coverage): void {
   const sb = Math.max(1, Math.floor(bb / 2));
   const stacks = Array.from({ length: n }, () => randomStack(rng, bb));
   const deck = shuffledDeck(rng);
+  const posts = randomInt(rng, 4) === 0 ? Array.from({ length: n }, (_, i) => i).filter(() => randomInt(rng, 3) === 0) : [];
   const hand = new Hand({
     handId: `fuzz-${index}`,
     players: stacks.map((stack, i) => ({ id: `p${i}`, stack })),
@@ -51,9 +52,11 @@ function runRandomHand(rng: RandomSource, index: number, seen: Coverage): void {
     smallBlind: sb,
     bigBlind: bb,
     deck,
+    // About one hand in four has someone joining and posting a big blind.
+    posts,
   });
   const total = stacks.reduce((a, b) => a + b, 0);
-  const describe = () => `hand ${index}: n=${n} stacks=${stacks.join(',')} blinds=${sb}/${bb}`;
+  const describe = () => `hand ${index}: n=${n} stacks=${stacks.join(',')} blinds=${sb}/${bb} posts=${posts.join(',')}`;
 
   let steps = 0;
   while (!hand.isComplete) {

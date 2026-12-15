@@ -66,6 +66,9 @@ export interface RunnerOptions {
   reveal?: 'each-hand' | 'end';
   /** True for a person who has dropped their connection: they're checked or folded for, quickly. */
   isAway?: (seat: number) => boolean;
+  /** For tests: a fixed table id and first button, so a match can be replayed exactly. */
+  tableId?: string;
+  firstButton?: number;
 }
 
 const BLIND_LADDER: [number, number][] = [
@@ -139,7 +142,8 @@ export class MatchRunner {
   private disposed = false;
 
   constructor(setup: MatchSetup, options: RunnerOptions, send: (to: Audience, msg: TableMsg) => void) {
-    this.setup = setup;
+    // Our own copy: people can sit down mid-game, and the caller's list stays as it started.
+    this.setup = { ...setup, contestants: setup.contestants.slice() };
     this.send = send;
     this.scheduler = options.scheduler ?? realScheduler;
     this.rng = options.rng ?? new CryptoRandomSource();
@@ -149,15 +153,36 @@ export class MatchRunner {
     this.isAway = options.isAway ?? (() => false);
     this.people = new Set(setup.contestants.flatMap((c, i) => (c.profile === null ? [i] : [])));
     this.table = new Table({
-      id: `${setup.kind}-${Date.now().toString(36)}`,
+      id: options.tableId ?? `${setup.kind}-${Date.now().toString(36)}`,
       seats: setup.contestants.map((c, i) => ({ id: `seat-${i}`, name: c.name, stack: setup.startingStack })),
       levels: blindLevels(setup.speed),
       dealer: options.dealer ?? new ProvablyFairDealer(),
+      firstButton: options.firstButton,
     });
   }
 
   get isOver(): boolean {
     return this.finished;
+  }
+
+  /** Seats at the table, including anyone who's out. */
+  get seatCount(): number {
+    return this.setup.contestants.length;
+  }
+
+  /**
+   * Someone sits down in the middle of the game, with the starting stack.
+   * They're dealt in from the next hand and post a big blind to join (unless
+   * the first hand hasn't been dealt yet). Returns their seat, or null if the
+   * match is over.
+   */
+  seat(contestant: Contestant): number | null {
+    if (this.finished || this.disposed) return null;
+    const seat = this.table.addSeat({ id: `seat-${this.setup.contestants.length}`, name: contestant.name, stack: this.setup.startingStack });
+    this.setup.contestants.push(contestant);
+    if (contestant.profile === null) this.people.add(seat);
+    this.send('all', { t: 'seated', seat, contestant, stack: this.setup.startingStack });
+    return seat;
   }
 
   start(): void {

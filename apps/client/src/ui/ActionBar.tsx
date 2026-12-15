@@ -107,7 +107,7 @@ export function ActionBar({ state, onAct }: { state: DisplayState; onAct: (a: Ac
   const verb = legal.aggressiveVerb === 'bet' ? 'Bet' : 'Raise';
   return (
     <div className="action-bar" role="group" aria-label="Your move">
-      {prompt.deadline !== null && <ShotClock startedAt={prompt.startedAt} deadline={prompt.deadline} />}
+      {prompt.deadline !== null && <ShotClock key={prompt.startedAt} deadline={prompt.deadline} />}
       {raising && (
         <div className="raise-panel panel">
           <div className="raise-amount">
@@ -163,18 +163,27 @@ export function ActionBar({ state, onAct }: { state: DisplayState; onAct: (a: Ac
   );
 }
 
-function ShotClock({ startedAt, deadline }: { startedAt: number; deadline: number }) {
+/** The clock stays out of the way until the last few seconds of your turn. */
+export const SHOT_CLOCK_VISIBLE_MS = 5000;
+
+function ShotClock({ deadline }: { deadline: number }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 200);
     return () => clearInterval(t);
   }, []);
-  const total = deadline - startedAt;
   const left = Math.max(0, deadline - now);
+  const showing = left <= SHOT_CLOCK_VISIBLE_MS;
+  const seconds = Math.ceil(left / 1000);
+  // The space is always kept, so nothing on screen jumps when the clock appears.
   return (
-    <div className="shot-clock" aria-label={`${Math.ceil(left / 1000)} seconds left`}>
-      <div className="fuse" style={{ width: `${(left / total) * 100}%` }} />
-      <span className="num">{Math.ceil(left / 1000)}</span>
+    <div className={`shot-clock${showing ? ' showing' : ''}`} aria-hidden={!showing}>
+      <div className="fuse" style={{ width: `${showing ? (left / SHOT_CLOCK_VISIBLE_MS) * 100 : 100}%` }} />
+      <span className="num">{showing ? seconds : ''}</span>
+      {/* Said once, when it appears. */}
+      <span className="visually-hidden" aria-live="assertive">
+        {showing ? `${Math.ceil(SHOT_CLOCK_VISIBLE_MS / 1000)} seconds left to act` : ''}
+      </span>
     </div>
   );
 }

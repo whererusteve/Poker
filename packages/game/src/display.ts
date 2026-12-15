@@ -46,6 +46,8 @@ export interface DisplaySeat {
   winner: boolean;
   won: number;
   busted: boolean;
+  /** Sat down mid-game and waiting for the next hand. */
+  joining: boolean;
   equity: number | null;
   bubble: { id: number; text: string } | null;
 }
@@ -120,6 +122,33 @@ export interface DisplayState {
   biggestPotWon: number;
 }
 
+/** A seat as it looks before its first hand. */
+export function newSeat(index: number, c: Contestant, stack: number, isMe: boolean): DisplaySeat {
+  return {
+    index,
+    name: c.name,
+    isMe,
+    isBot: c.profile !== null,
+    away: false,
+    profile: c.profile,
+    stack,
+    bet: 0,
+    inHand: false,
+    folded: false,
+    allIn: false,
+    cards: null,
+    hasCards: false,
+    action: null,
+    handLabel: null,
+    winner: false,
+    won: 0,
+    busted: false,
+    joining: false,
+    equity: null,
+    bubble: null,
+  };
+}
+
 /** `me` is the viewer's seat, or -1 to watch. */
 export function initialState(contestants: readonly Contestant[], stack: number, me: number): DisplayState {
   return {
@@ -128,28 +157,7 @@ export function initialState(contestants: readonly Contestant[], stack: number, 
     handId: null,
     smallBlind: 0,
     bigBlind: 0,
-    seats: contestants.map((c, index) => ({
-      index,
-      name: c.name,
-      isMe: index === me,
-      isBot: c.profile !== null,
-      away: false,
-      profile: c.profile,
-      stack,
-      bet: 0,
-      inHand: false,
-      folded: false,
-      allIn: false,
-      cards: null,
-      hasCards: false,
-      action: null,
-      handLabel: null,
-      winner: false,
-      won: 0,
-      busted: false,
-      equity: null,
-      bubble: null,
-    })),
+    seats: contestants.map((c, index) => newSeat(index, c, stack, index === me)),
     board: [],
     pot: 0,
     button: null,
@@ -237,6 +245,7 @@ export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): 
         const seat = seatOf(handSeat);
         seat.stack = stack;
         seat.inHand = true;
+        seat.joining = false;
       });
       addLog(s, ctx, `Hand ${s.handNumber} · blinds ${fmt(e.smallBlind)}/${fmt(e.bigBlind)}`);
       break;
@@ -246,8 +255,9 @@ export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): 
       seat.stack -= e.amount;
       seat.bet += e.amount;
       seat.allIn = e.allIn;
-      seat.action = { kind: 'blind', label: e.blind === 'small' ? 'SB' : 'BB' };
-      addLog(s, ctx, says(seat, `posts the ${e.blind} blind, ${fmt(e.amount)}`, `post the ${e.blind} blind, ${fmt(e.amount)}`));
+      seat.action = { kind: 'blind', label: e.blind === 'small' ? 'SB' : e.blind === 'big' ? 'BB' : 'POST' };
+      const what = e.blind === 'post' ? `a big blind to join, ${fmt(e.amount)}` : `the ${e.blind} blind, ${fmt(e.amount)}`;
+      addLog(s, ctx, says(seat, `posts ${what}`, `post ${what}`));
       break;
     }
     case 'hole-cards-dealt': {

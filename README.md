@@ -47,11 +47,12 @@ Good to know:
 
 - Keep the terminal open while you play. **Ctrl+C** stops the server and ends every table.
 - If someone's connection drops, their seat is held. The dealer checks or folds for them until they're back. Reloading the page offers **Back to table** on the title screen.
-- Friends join between games, not in the middle of one.
+- Friends can join a game already under way with the same link or code. They sit down straight away and are dealt in from the next hand, after posting a big blind. A game holds up to 9 seats.
+- The shot clock only shows up for the last 5 seconds of a turn.
 - Your computer may ask whether to let Node.js accept connections. Say yes for private networks only.
 - Seeds are revealed when the match ends, and every device then checks every deal it was in. Online, your device also adds its own random seed to every shuffle. [How that works](docs/FAIRNESS.md#online-tables-the-fingerprint-goes-out-a-hand-early).
 
-For friends **not** on your Wi-Fi, the server has to run somewhere on the internet. That needs a hosting service, and the `Dockerfile` in this folder is ready for one. It hasn't been set up: choosing where it lives is still an open decision (plan §15, #20).
+For friends **not** on your Wi-Fi, the server has to run somewhere on the internet. That could be a hosting service or a Raspberry Pi at home, and the `Dockerfile` in this folder is ready for either. It hasn't been set up: where it lives, and how friends reach it, is still an open decision (plan §15, #20).
 
 To work on the online screens with live reloading, run `npm run dev:server` in one terminal and `npm run dev` in another.
 

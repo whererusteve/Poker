@@ -334,3 +334,67 @@ describe('refusing illegal moves', () => {
     expect(() => new Hand({ ...base, smallBlind: 200, players: [{ id: 'a', stack: 100 }, { id: 'b', stack: 100 }] })).toThrow(RangeError);
   });
 });
+
+describe('posting a big blind to join', () => {
+  it('a newcomer posts a live big blind, and gets to check when nobody raises', () => {
+    // Button seat 0, small blind 1, big blind 2; seat 3 has just sat down.
+    const hand = makeHand({ stacks: [1000, 1000, 1000, 1000], posts: [3] });
+    const blinds = hand.publicView().events.filter((e) => e.type === 'blind');
+    expect(blinds.map((e) => e.type === 'blind' && [e.seat, e.blind, e.amount])).toEqual([
+      [1, 'small', 50],
+      [2, 'big', 100],
+      [3, 'post', 100],
+    ]);
+    // First to act preflop is still the seat after the big blind: the newcomer, who can check.
+    expect(hand.seatToAct).toBe(3);
+    expect(hand.legalActions()).toMatchObject({ canCheck: true, toCall: 0 });
+    play(hand, [
+      [3, { type: 'check' }],
+      [0, { type: 'call' }],
+      [1, { type: 'call' }],
+      [2, { type: 'check' }],
+    ]);
+    expect(hand.publicView().phase).toBe('flop');
+    expect(hand.publicView().pot).toBe(400);
+  });
+
+  it('a newcomer whose post has been raised has to call the raise', () => {
+    const hand = makeHand({ stacks: [1000, 1000, 1000, 1000, 1000], posts: [4] });
+    play(hand, [
+      [3, { type: 'raise', to: 300 }],
+      [4, { type: 'call' }],
+    ]);
+    const view = hand.publicView();
+    expect(view.players[4]!.committedStreet).toBe(300);
+    expect(view.players[4]!.stack).toBe(700);
+  });
+
+  it('in the small blind seat, a newcomer posts a full big blind instead', () => {
+    const hand = makeHand({ stacks: [1000, 1000, 1000], posts: [1] });
+    const blinds = hand.publicView().events.flatMap((e) => (e.type === 'blind' ? [[e.seat, e.blind, e.amount]] : []));
+    expect(blinds).toEqual([
+      [1, 'post', 100],
+      [2, 'big', 100],
+    ]);
+  });
+
+  it('in the big blind seat, the big blind is the post', () => {
+    const hand = makeHand({ stacks: [1000, 1000, 1000], posts: [2] });
+    const blinds = hand.publicView().events.flatMap((e) => (e.type === 'blind' ? [[e.seat, e.blind, e.amount]] : []));
+    expect(blinds).toEqual([
+      [1, 'small', 50],
+      [2, 'big', 100],
+    ]);
+  });
+
+  it('a newcomer with less than a big blind posts it all', () => {
+    const hand = makeHand({ stacks: [1000, 1000, 1000, 60], posts: [3] });
+    const post = hand.publicView().events.find((e) => e.type === 'blind' && e.blind === 'post');
+    expect(post).toMatchObject({ seat: 3, amount: 60, allIn: true });
+  });
+
+  it('turns away posts for seats that are not at the table', () => {
+    expect(() => makeHand({ stacks: [1000, 1000], posts: [2] })).toThrow(RangeError);
+  });
+});
+

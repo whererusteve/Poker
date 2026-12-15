@@ -112,3 +112,31 @@ test('settings are remembered after a reload', async ({ page }) => {
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-four-color', 'true');
 });
+
+test('the shot clock stays hidden until the last five seconds, then acts for you', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('poker.settings.v1', JSON.stringify({ gameSpeed: 'fast', shotClock: 15 })));
+  await page.reload();
+  await page.getByRole('button', { name: 'Heads-Up Duel' }).click();
+  await page.locator('.bot-card').first().click();
+  await page.locator('.vs-screen').click();
+
+  // Your turn: buttons, and a clock that's there but not showing.
+  const buttons = page.locator('.action-bar .buttons button');
+  await expect(buttons.first()).toBeVisible({ timeout: 20_000 });
+  const clock = page.locator('.shot-clock');
+  await expect(clock).toHaveCount(1);
+  await expect(clock).toBeHidden();
+  await page.waitForTimeout(5_000);
+  await expect(clock).toBeHidden();
+
+  // With five seconds left it appears, counting down from 5.
+  await expect(clock).toBeVisible({ timeout: 10_000 });
+  const seconds = Number(await clock.locator('.num').textContent());
+  expect(seconds).toBeGreaterThanOrEqual(1);
+  expect(seconds).toBeLessThanOrEqual(5);
+
+  // When it runs out, the game checks or folds for you.
+  await expect(page.locator('.seat.me .action-tag')).toHaveText(/CHECK|FOLD/, { timeout: 8_000 });
+});

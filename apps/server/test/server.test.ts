@@ -417,6 +417,62 @@ describe('an online match', () => {
     b.close();
   }, 90_000);
 
+  it('lets a friend join a game under way: they post a big blind, play, and finish in the standings', async () => {
+    const a = await openPlayer();
+    const b = await openPlayer();
+    a.send({ t: 'create', name: 'Ana', settings: settings({ speed: 'hyper', bots: 1, startingStack: 1000 }) });
+    const { code } = await a.next('welcome');
+    b.send({ t: 'join', code, name: 'Ben' });
+    await b.next('welcome');
+    a.send({ t: 'start' });
+    await b.next('match');
+    await until(() => b.seen.filter((m) => m.t === 'hand').length >= 2, 30_000);
+
+    const late = await openPlayer();
+    late.send({ t: 'join', code, name: 'Ana' });
+    await late.next('welcome');
+    const match = await late.next('match');
+    expect(match.seat).toBe(3);
+    // A name already at the table gets a number.
+    const seated = (await late.next('replay')).msgs.find((m) => m.t === 'seated');
+    expect(seated).toMatchObject({ t: 'seated', seat: 3, contestant: { name: 'Ana 2', profile: null }, stack: 1000 });
+    await late.next('commit');
+    expect(b.seen.some((m) => m.t === 'seated' && m.seat === 3)).toBe(true);
+
+    await Promise.all([untilOver(a), untilOver(b), untilOver(late)]);
+    const first = late.seen.findIndex((m) => m.t === 'hand' && m.tableSeats.includes(3));
+    expect(first).toBeGreaterThan(-1);
+    const hand = late.seen[first] as Extract<TableMsg, { t: 'hand' }>;
+    const mine = late.seen.slice(first).find((m) => m.t === 'event' && m.e.type === 'blind' && m.e.seat === hand.tableSeats.indexOf(3));
+    expect(mine && mine.t === 'event' && mine.e.type === 'blind' && ['post', 'big'].includes(mine.e.blind)).toBe(true);
+    for (const p of [a, b, late]) {
+      const state = p.viewer!.getState();
+      expect(state.standings.map((x) => x.place).sort()).toEqual([1, 2, 3, 4]);
+      expect(state.history.every((h) => h.reveal?.ok)).toBe(true);
+    }
+    expect(late.viewer!.getState().standings).toEqual(a.viewer!.getState().standings);
+    [a, b, late].forEach((p) => p.close());
+  }, 90_000);
+
+  it('turns a friend away when every seat is taken mid-game', async () => {
+    const a = await openPlayer();
+    const b = await openPlayer();
+    a.send({ t: 'create', name: 'Ana', settings: settings({ bots: 7 }) });
+    const { code } = await a.next('welcome');
+    b.send({ t: 'join', code, name: 'Ben' });
+    await b.next('welcome');
+    a.autoplay = false;
+    b.autoplay = false;
+    a.send({ t: 'start' });
+    await a.next('match');
+    const c = new Client({}, fastPort);
+    await c.opened();
+    c.send({ t: 'join', code, name: 'Cy' });
+    const err = await c.next('error');
+    expect(err.code).toBe('room-full');
+    [a, b, c].forEach((p) => p.close());
+  });
+
   it('only accepts a move from the player whose turn it is', async () => {
     const a = await openPlayer();
     const b = await openPlayer();
