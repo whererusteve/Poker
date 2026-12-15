@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { CONTENT, type BotProfile, type Speed } from './content';
-import type { MatchSetup } from './game/controller';
+import { cleanCode, type MatchSetup } from '@poker/game';
+import { savedSeat } from './net/online';
 import { SettingsProvider } from './settings';
 import { LadderFlow } from './ui/Ladder';
 import { MatchScreen } from './ui/MatchScreen';
+import { OnlineFlow } from './ui/Online';
 import { SettingsPanel } from './ui/Panels';
 import { ContentProblems, DuelSetup, FairScreen, SngResult, SngSetup, TitleScreen, VsScreen } from './ui/Screens';
 
@@ -15,7 +17,17 @@ type Route =
   | { to: 'duel-vs'; bot: BotProfile }
   | { to: 'duel'; bot: BotProfile; round: number }
   | { to: 'ladder' }
+  | { to: 'online'; join: string | null; resume: boolean }
   | { to: 'fair' };
+
+/** An invite link (…?join=BXT472) opens straight onto the join screen. */
+function firstRoute(): Route {
+  const join = cleanCode(new URLSearchParams(location.search).get('join'));
+  if (!join) return { to: 'title' };
+  // Tidy the address bar, so a reload doesn't keep re-opening the invite.
+  history.replaceState(null, '', location.pathname);
+  return { to: 'online', join, resume: false };
+}
 
 export function App() {
   return (
@@ -36,7 +48,7 @@ function shuffled<T>(items: readonly T[]): T[] {
 }
 
 function Routes() {
-  const [route, setRoute] = useState<Route>({ to: 'title' });
+  const [route, setRoute] = useState<Route>(firstRoute);
   const [showSettings, setShowSettings] = useState(false);
   const home = () => setRoute({ to: 'title' });
 
@@ -48,9 +60,12 @@ function Routes() {
     case 'title':
       screen = (
         <TitleScreen
+          rejoin={savedSeat()?.code ?? null}
           onPick={(where) => {
             if (where === 'settings') setShowSettings(true);
             else if (where === 'ladder') setRoute({ to: 'ladder' });
+            else if (where === 'online') setRoute({ to: 'online', join: null, resume: false });
+            else if (where === 'rejoin') setRoute({ to: 'online', join: null, resume: true });
             else if (where === 'sng') setRoute({ to: 'sng-setup' });
             else if (where === 'duel') setRoute({ to: 'duel-setup' });
             else setRoute({ to: 'fair' });
@@ -82,6 +97,9 @@ function Routes() {
       break;
     case 'ladder':
       screen = <LadderFlow ladder={ladder} bots={bots} onExit={home} />;
+      break;
+    case 'online':
+      screen = <OnlineFlow joinCode={route.join} resume={route.resume} onExit={home} />;
       break;
     case 'fair':
       screen = <FairScreen onBack={home} />;

@@ -44,7 +44,7 @@ async function playBig(page: Page): Promise<void> {
 
 test('the title screen offers every mode and says play chips only', async ({ page }) => {
   await page.goto('/');
-  for (const name of ['Arcade Ladder', 'Quick Sit & Go', 'Heads-Up Duel', 'How the deal works', 'Settings']) {
+  for (const name of ['Arcade Ladder', 'Quick Sit & Go', 'Heads-Up Duel', 'Play with Friends', 'How the deal works', 'Settings']) {
     await expect(page.getByRole('button', { name })).toBeVisible();
   }
   await expect(page.getByText('Play chips only')).toBeVisible();

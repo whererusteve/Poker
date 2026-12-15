@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Banner as BannerState, DisplaySeat, DisplayState } from '../game/display';
+import type { Banner as BannerState, DisplaySeat, DisplayState } from '@poker/game';
 import { CardView } from './Card';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -31,7 +31,7 @@ function initials(name: string): string {
 
 export function TableView({ state }: { state: DisplayState }) {
   const n = state.seats.length;
-  const mine = Math.max(0, state.seats.findIndex((s) => s.isHuman));
+  const mine = Math.max(0, state.seats.findIndex((s) => s.isMe));
   const shake = useShake(state.shake);
 
   return (
@@ -95,7 +95,7 @@ function SeatView({ seat, x, y, state }: { seat: DisplaySeat; x: number; y: numb
   const classes = [
     'seat',
     `color-${color}`,
-    seat.isHuman ? 'me' : '',
+    seat.isMe ? 'me' : '',
     acting ? 'acting' : '',
     seat.folded ? 'folded' : '',
     seat.busted ? 'busted' : '',
@@ -104,8 +104,8 @@ function SeatView({ seat, x, y, state }: { seat: DisplaySeat; x: number; y: numb
   ].filter(Boolean).join(' ');
 
   const showCards = seat.cards !== null || seat.hasCards;
-  const size = seat.isHuman ? 'lg' : 'sm';
-  const label = seat.isHuman ? 'You' : seat.name;
+  const size = seat.isMe ? 'lg' : 'sm';
+  const label = seat.isMe ? 'You' : seat.name;
 
   return (
     <div className={classes} style={{ left: `${x}%`, top: `${y}%` }} aria-label={`${label}, ${fmt(seat.stack)} chips${seat.folded ? ', folded' : ''}${seat.busted ? ', out' : ''}`}>
@@ -117,13 +117,13 @@ function SeatView({ seat, x, y, state }: { seat: DisplaySeat; x: number; y: numb
       {showCards && !seat.busted && (
         <div className="hole">
           {(seat.cards ?? [null, null]).map((c, i) => (
-            <CardView key={`${state.handId}-${i}-${c === null ? 'b' : 'f'}`} card={c} size={size} dim={seat.folded} deal={c === null || seat.isHuman} flip={c !== null && !seat.isHuman} style={{ animationDelay: `${i * 90}ms` }} />
+            <CardView key={`${state.handId}-${i}-${c === null ? 'b' : 'f'}`} card={c} size={size} dim={seat.folded} deal={c === null || seat.isMe} flip={c !== null && !seat.isMe} style={{ animationDelay: `${i * 90}ms` }} />
           ))}
         </div>
       )}
       <div className="plate">
         <div className="avatar" aria-hidden="true">
-          {seat.isHuman ? 'YOU' : initials(seat.name)}
+          {seat.isMe ? 'YOU' : initials(seat.name)}
         </div>
         <div className="who">
           <div className="name">{label}</div>

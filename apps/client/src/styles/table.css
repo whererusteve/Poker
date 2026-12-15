@@ -335,3 +335,11 @@ code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size:
 /* When the match ends, the result card leaves the top bar uncovered so you
    can still open the deal checker, the log and settings. */
 .overlay.match-over { top: calc(56px + var(--safe-top)); align-items: end; padding-bottom: calc(16px + var(--safe-bottom)); background: linear-gradient(rgba(13, 2, 33, 0.2), rgba(13, 2, 33, 0.85) 45%); }
+
+.tick.sealed { background: rgba(185, 174, 220, 0.15); color: var(--muted); font-size: 0.75rem; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.85rem; }
+.checks li.ok span { color: var(--cyan); }
+.checks li.bad { color: #ffd0dc; }
+.checks li.bad span { color: var(--magenta); }
+.checks li.info { color: var(--muted); }
+.checks li.info span { color: var(--yellow); }

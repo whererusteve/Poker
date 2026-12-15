@@ -1,0 +1,21 @@
+{
+  "name": "@poker/server",
+  "version": "0.3.0",
+  "private": true,
+  "description": "The dealer for online tables: private tables with invite codes. Also serves the game itself.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/server.mjs --external:bufferutil --external:utf-8-validate --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "start": "node dist/server.mjs",
+    "dev": "tsx watch src/main.ts"
+  },
+  "dependencies": {
+    "@poker/engine": "*",
+    "@poker/game": "*",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2"
+  }
+}

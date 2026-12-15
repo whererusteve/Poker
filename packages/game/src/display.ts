@@ -1,8 +1,9 @@
-import type { Card, FairnessRecord, HandEvent, LegalActions, VerifyResult } from '@poker/engine';
-import type { BotProfile } from '../content/content';
+import type { Card, FairnessRecord, HandEvent, LegalActions } from '@poker/engine';
+import type { BotProfile } from './content';
 
 /**
- * What the screen shows, built up one engine event at a time.
+ * What one player's screen shows, built up one engine event at a time.
+ * Every player at a table has their own copy, seen from their own seat.
  *
  * The engine settles a hand instantly: when the last player calls all in, it
  * deals the flop, turn and river and pays the pot in a single step. The table
@@ -15,7 +16,8 @@ import type { BotProfile } from '../content/content';
  */
 
 export interface Contestant {
-  profile: BotProfile | null; // null for you
+  /** The bot's personality, or null for a person. */
+  profile: BotProfile | null;
   name: string;
 }
 
@@ -24,7 +26,11 @@ export type ActionKind = 'blind' | 'fold' | 'check' | 'call' | 'bet' | 'raise' |
 export interface DisplaySeat {
   index: number;
   name: string;
-  isHuman: boolean;
+  /** This seat is the person looking at the screen. */
+  isMe: boolean;
+  isBot: boolean;
+  /** A person who has lost their connection. The dealer checks or folds for them. */
+  away: boolean;
   profile: BotProfile | null;
   stack: number;
   bet: number;
@@ -51,13 +57,26 @@ export interface Banner {
   sub?: string;
 }
 
+/** One finished hand in the deal checker. */
 export interface VerifiedHand {
   handNumber: number;
   handId: string;
+  summary: string;
+  /** The fingerprint this screen was shown before the hand. */
+  commitment: string | null;
+  /** Null until the dealer reveals the seeds: straight away in single-player, at the end of an online match. */
+  reveal: RevealCheck | null;
+}
+
+export interface RevealCheck {
   fairness: FairnessRecord;
   dealt: Card[];
-  result: VerifyResult;
-  summary: string;
+  ok: boolean;
+  /**
+   * Each thing this screen checked for itself, in plain words. A `note` is
+   * something worth knowing that isn't a pass or a fail.
+   */
+  checks: { label: string; ok: boolean; note?: boolean }[];
 }
 
 export interface Prompt {
@@ -76,7 +95,8 @@ export interface MatchResult {
 }
 
 export interface DisplayState {
-  status: 'playing' | 'match-over';
+  /** 'out': you're out of chips but the table plays on (online). */
+  status: 'playing' | 'out' | 'match-over';
   handNumber: number;
   handId: string | null;
   smallBlind: number;
@@ -95,10 +115,13 @@ export interface DisplayState {
   commitment: string | null;
   history: VerifiedHand[];
   result: MatchResult | null;
+  /** Finishing places so far, best first once the match is over. */
+  standings: { seat: number; place: number }[];
   biggestPotWon: number;
 }
 
-export function initialState(contestants: readonly Contestant[], stack: number): DisplayState {
+/** `me` is the viewer's seat, or -1 to watch. */
+export function initialState(contestants: readonly Contestant[], stack: number, me: number): DisplayState {
   return {
     status: 'playing',
     handNumber: 0,
@@ -108,7 +131,9 @@ export function initialState(contestants: readonly Contestant[], stack: number):
     seats: contestants.map((c, index) => ({
       index,
       name: c.name,
-      isHuman: c.profile === null,
+      isMe: index === me,
+      isBot: c.profile !== null,
+      away: false,
       profile: c.profile,
       stack,
       bet: 0,
@@ -138,6 +163,7 @@ export function initialState(contestants: readonly Contestant[], stack: number):
     commitment: null,
     history: [],
     result: null,
+    standings: [],
     biggestPotWon: 0,
   };
 }
@@ -149,7 +175,7 @@ export interface HandContext {
   /** Your two cards, if you were dealt in. Never anyone else's. */
   myCards: Card[] | null;
   /** Your table seat, or -1 when watching. */
-  humanSeat: number;
+  mySeat: number;
   nextId: () => number;
 }
 
@@ -172,7 +198,7 @@ function addLog(s: DisplayState, ctx: HandContext, text: string): void {
 
 /** "You call" / "The Rock calls": the verb has to agree with the player. */
 function says(seat: DisplaySeat, botVerb: string, youVerb: string): string {
-  return seat.isHuman ? `You ${youVerb}` : `${seat.name} ${botVerb}`;
+  return seat.isMe ? `You ${youVerb}` : `${seat.name} ${botVerb}`;
 }
 
 export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): DisplayState {
@@ -226,7 +252,7 @@ export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): 
     }
     case 'hole-cards-dealt': {
       for (const seat of s.seats) if (seat.inHand) seat.hasCards = true;
-      const me = s.seats[ctx.humanSeat];
+      const me = s.seats[ctx.mySeat];
       if (me && me.inHand && ctx.myCards) me.cards = ctx.myCards.slice();
       break;
     }
@@ -243,7 +269,7 @@ export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): 
         case 'fold':
           seat.folded = true;
           seat.hasCards = false;
-          if (!seat.isHuman) seat.cards = null;
+          if (!seat.isMe) seat.cards = null;
           label = 'FOLD';
           line = says(seat, 'folds', 'fold');
           break;
@@ -267,7 +293,7 @@ export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): 
         kind = 'allin';
         label = 'ALL IN';
         line += ', all in';
-        s.banner = { id: ctx.nextId(), kind: 'all-in', text: 'ALL IN!', sub: seat.isHuman ? 'You' : seat.name };
+        s.banner = { id: ctx.nextId(), kind: 'all-in', text: 'ALL IN!', sub: seat.isMe ? 'You' : seat.name };
         s.shake++;
       }
       seat.action = { kind, label };
@@ -299,7 +325,7 @@ export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): 
       seat.bet -= fromBet;
       s.pot -= e.amount - fromBet;
       seat.stack += e.amount;
-      addLog(s, ctx, `${fmt(e.amount)} uncalled goes back to ${seat.isHuman ? 'you' : seat.name}`);
+      addLog(s, ctx, `${fmt(e.amount)} uncalled goes back to ${seat.isMe ? 'you' : seat.name}`);
       break;
     }
     case 'showdown': {
@@ -329,14 +355,14 @@ export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): 
         const w = winners[0]!;
         addLog(s, ctx, `${says(w, 'wins', 'win')} ${potName}, ${fmt(e.amount)}${how}`);
         if (e.potIndex === 0) {
-          s.banner = { id: ctx.nextId(), kind: 'win', text: w.isHuman ? 'YOU WIN' : `${w.profile?.ringName ?? w.name}`, sub: e.description ?? `${fmt(e.amount)} chips` };
+          s.banner = { id: ctx.nextId(), kind: 'win', text: w.isMe ? 'YOU WIN' : `${w.profile?.ringName ?? w.name}`, sub: e.description ?? `${fmt(e.amount)} chips` };
         }
       } else {
-        const names = winners.map((w) => (w.isHuman ? 'You' : w.name));
+        const names = winners.map((w) => (w.isMe ? 'You' : w.name));
         addLog(s, ctx, `${names.join(' and ')} split ${potName}, ${fmt(e.amount)}${how}`);
         if (e.potIndex === 0) s.banner = { id: ctx.nextId(), kind: 'split', text: 'SPLIT POT', sub: e.description ?? '' };
       }
-      const me = s.seats[ctx.humanSeat];
+      const me = s.seats[ctx.mySeat];
       if (me && winners.includes(me)) s.biggestPotWon = Math.max(s.biggestPotWon, e.amount);
       break;
     }
@@ -351,7 +377,7 @@ export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): 
         seat.bet = 0;
         if (seat.stack === 0 && seat.inHand && !seat.busted) {
           seat.busted = true;
-          addLog(s, ctx, seat.isHuman ? 'You are out of chips' : `${seat.name} is out`);
+          addLog(s, ctx, seat.isMe ? 'You are out of chips' : `${seat.name} is out`);
         }
       }
       break;
@@ -361,7 +387,7 @@ export function applyEvent(prev: DisplayState, e: HandEvent, ctx: HandContext): 
 }
 
 function nameOf(seat: DisplaySeat): string {
-  return seat.isHuman ? 'You' : seat.name;
+  return seat.isMe ? 'You' : seat.name;
 }
 
 const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];

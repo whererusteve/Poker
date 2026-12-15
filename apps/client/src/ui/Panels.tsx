@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { cardToString } from '@poker/engine';
-import type { DisplayState, VerifiedHand } from '../game/display';
+import type { DisplayState, VerifiedHand } from '@poker/game';
 import { useSettings, type Settings } from '../settings';
 import { CardView } from './Card';
 
@@ -23,19 +23,28 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
 
 // ── Verify this hand ─────────────────────────────────────────────────────
 
-export function VerifyPanel({ state, onClose }: { state: DisplayState; onClose: () => void }) {
-  const [open, setOpen] = useState<string | null>(state.history[0]?.handId ?? null);
+export function VerifyPanel({ state, onClose, online = false }: { state: DisplayState; onClose: () => void; online?: boolean }) {
+  const [open, setOpen] = useState<string | null>(state.history.find((h) => h.reveal)?.handId ?? null);
+  const sealed = state.history.filter((h) => !h.reveal).length;
   return (
     <Drawer title="Verify the deal" onClose={onClose}>
       <p className="note">
         Before each hand the dealer locks in a fingerprint of its secret seed. After the hand it reveals the seed, and
-        anyone can re-shuffle from it to check every card. In single-player the reveal happens as soon as the hand ends.
+        anyone can re-shuffle from it to check every card.{' '}
+        {online
+          ? 'At an online table the seeds are revealed when the match ends, so nobody learns what anyone folded while it is still being played. Then this device checks every hand for itself.'
+          : 'In single-player the reveal happens as soon as the hand ends.'}
       </p>
       {state.commitment && (
         <div className="commit">
           <span className="eyebrow">This hand&apos;s fingerprint</span>
           <code>{state.commitment}</code>
         </div>
+      )}
+      {online && sealed > 0 && (
+        <p className="note small">
+          {sealed} {sealed === 1 ? 'hand is' : 'hands are'} sealed until the match ends.
+        </p>
       )}
       {state.history.length === 0 && <p className="note">No finished hands yet.</p>}
       <ul className="verify-list">
@@ -49,10 +58,12 @@ export function VerifyPanel({ state, onClose }: { state: DisplayState; onClose: 
 
 function VerifyItem({ h, open, onToggle }: { h: VerifiedHand; open: boolean; onToggle: () => void }) {
   const [copied, setCopied] = useState(false);
-  const command =
-    `python3 scripts/verify_deal.py --server-seed ${h.fairness.serverSeed}` +
-    h.fairness.clientSeeds.map((c) => ` --client-seed ${c}`).join('') +
-    ` --hand-id ${h.fairness.handId} --commitment ${h.fairness.commitment} --cards "${h.dealt.map(cardToString).join(' ')}"`;
+  const r = h.reveal;
+  const command = r
+    ? `python3 scripts/verify_deal.py --server-seed ${r.fairness.serverSeed}` +
+      r.fairness.clientSeeds.map((c) => ` --client-seed ${c}`).join('') +
+      ` --hand-id ${r.fairness.handId} --commitment ${r.fairness.commitment} --cards "${r.dealt.map(cardToString).join(' ')}"`
+    : '';
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(command);
@@ -62,36 +73,54 @@ function VerifyItem({ h, open, onToggle }: { h: VerifiedHand; open: boolean; onT
       setCopied(false);
     }
   };
+  const tick = !r ? 'sealed' : r.ok ? 'ok' : 'bad';
   return (
     <li className={`verify-item${open ? ' open' : ''}`}>
       <button type="button" className="verify-row" onClick={onToggle} aria-expanded={open}>
-        <span className={`tick ${h.result.ok ? 'ok' : 'bad'}`} aria-hidden="true">{h.result.ok ? '✔' : '✘'}</span>
+        <span className={`tick ${tick}`} aria-hidden="true">{!r ? '🔒︎' : r.ok ? '✔' : '✘'}</span>
         <span className="verify-title">
           <span className="num">Hand {h.handNumber}</span>
           <span className="verify-sum">{h.summary}</span>
         </span>
-        <span className="verify-state">{h.result.ok ? 'Verified' : 'Failed'}</span>
+        <span className="verify-state">{!r ? 'Sealed' : r.ok ? 'Verified' : 'Failed'}</span>
       </button>
       {open && (
         <div className="verify-detail">
-          <dl>
-            <dt>Fingerprint, shown before the hand</dt>
-            <dd><code>{h.fairness.commitment}</code></dd>
-            <dt>Secret seed, revealed after</dt>
-            <dd><code>{h.fairness.serverSeed}</code></dd>
-            <dt>Your device&apos;s seed</dt>
-            <dd><code>{h.fairness.clientSeeds.join(', ')}</code></dd>
-            <dt>Every card dealt, in order (hole cards, burns, board)</dt>
-            <dd className="dealt">
-              {h.dealt.map((c, i) => (
-                <CardView key={i} card={c} size="xs" />
-              ))}
-            </dd>
-          </dl>
-          {!h.result.ok && <p className="bad-note">{h.result.detail}</p>}
-          <button type="button" className="btn small ghost" onClick={copy}>
-            {copied ? 'Copied' : 'Copy the check-it-yourself command'}
-          </button>
+          {!r ? (
+            <dl>
+              <dt>Fingerprint, shown before the hand</dt>
+              <dd><code>{h.commitment}</code></dd>
+              <dt>Secret seed</dt>
+              <dd>Revealed when the match ends.</dd>
+            </dl>
+          ) : (
+            <>
+              <ul className="checks">
+                {r.checks.map((c) => (
+                  <li key={c.label} className={c.note ? 'info' : c.ok ? 'ok' : 'bad'}>
+                    <span aria-hidden="true">{c.note ? 'ℹ︎' : c.ok ? '✔' : '✘'}</span> {c.label}
+                  </li>
+                ))}
+              </ul>
+              <dl>
+                <dt>Fingerprint, shown before the hand</dt>
+                <dd><code>{r.fairness.commitment}</code></dd>
+                <dt>Secret seed, revealed after</dt>
+                <dd><code>{r.fairness.serverSeed}</code></dd>
+                <dt>{r.fairness.clientSeeds.length === 1 ? "Player's seed" : "Players' seeds"}</dt>
+                <dd><code>{r.fairness.clientSeeds.join(', ') || 'none'}</code></dd>
+                <dt>Every card dealt, in order (hole cards, burns, board)</dt>
+                <dd className="dealt">
+                  {r.dealt.map((c, i) => (
+                    <CardView key={i} card={c} size="xs" />
+                  ))}
+                </dd>
+              </dl>
+              <button type="button" className="btn small ghost" onClick={copy}>
+                {copied ? 'Copied' : 'Copy the check-it-yourself command'}
+              </button>
+            </>
+          )}
         </div>
       )}
     </li>

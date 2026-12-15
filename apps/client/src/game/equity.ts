@@ -1,5 +1,5 @@
 import { exactEquity, type Card } from '@poker/engine';
-import type { EquityFn } from './controller';
+import type { EquityFn } from '@poker/game';
 
 let worker: Worker | null | undefined;
 let nextId = 0;

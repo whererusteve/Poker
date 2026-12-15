@@ -1,5 +1,5 @@
 import type { Card } from '@poker/engine';
-import { cardLabel } from '../game/display';
+import { cardLabel } from '@poker/game';
 
 const SUIT_NAMES = ['clubs', 'diamonds', 'hearts', 'spades'];
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { BotProfile, Content, Speed } from '../content/content';
-import type { MatchResult } from '../game/display';
-import { HANDS_PER_LEVEL } from '../game/controller';
+import type { BotProfile, Content, Speed } from '@poker/game';
+import type { MatchResult } from '@poker/game';
+import { HANDS_PER_LEVEL } from '@poker/game';
 import { Backdrop } from './Backdrop';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -18,7 +18,14 @@ export function Screen({ children, className = '' }: { children: ReactNode; clas
 
 // ── Title ────────────────────────────────────────────────────────────────
 
-export function TitleScreen({ onPick }: { onPick: (where: 'ladder' | 'sng' | 'duel' | 'settings' | 'fair') => void }) {
+export function TitleScreen({
+  onPick,
+  rejoin = null,
+}: {
+  onPick: (where: 'ladder' | 'sng' | 'duel' | 'online' | 'rejoin' | 'settings' | 'fair') => void;
+  /** A table this device still has a seat at. */
+  rejoin?: string | null;
+}) {
   return (
     <Screen className="title-screen">
       <h1 className="logo">
@@ -26,6 +33,11 @@ export function TitleScreen({ onPick }: { onPick: (where: 'ladder' | 'sng' | 'du
         <span className="logo-main">HOLD&apos;EM</span>
       </h1>
       <nav className="menu" aria-label="Main menu">
+        {rejoin && (
+          <button type="button" className="btn solid big" onClick={() => onPick('rejoin')}>
+            Back to table {rejoin}
+          </button>
+        )}
         <button type="button" className="btn sun big" onClick={() => onPick('ladder')}>
           Arcade Ladder
         </button>
@@ -34,6 +46,9 @@ export function TitleScreen({ onPick }: { onPick: (where: 'ladder' | 'sng' | 'du
         </button>
         <button type="button" className="btn magenta big" onClick={() => onPick('duel')}>
           Heads-Up Duel
+        </button>
+        <button type="button" className="btn big" onClick={() => onPick('online')}>
+          Play with Friends
         </button>
         <div className="menu-row">
           <button type="button" className="btn ghost" onClick={() => onPick('fair')}>

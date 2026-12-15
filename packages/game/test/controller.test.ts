@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ProvablyFairDealer, exactEquity, randomInt, type Action, type RandomSource } from '@poker/engine';
-import { CONTENT } from '../src/content';
-import { GameController, type MatchSetup } from '../src/game/controller';
-import type { Contestant, DisplayState } from '../src/game/display';
-import { ManualScheduler, seeded, seededDealer } from './support';
+import { GameController, type MatchSetup } from '../src/index';
+import type { Contestant, DisplayState } from '../src/display';
+import { CONTENT, ManualScheduler, seeded, seededDealer } from './support';
 
 if (!CONTENT.ok) throw new Error(CONTENT.problems.join('\n'));
 const bots = CONTENT.content.bots;
@@ -20,7 +19,7 @@ function table(n: number, withHuman: boolean): Contestant[] {
 /** A plain human stand-in: calls small bets, folds to big ones, sometimes raises. */
 function autopilot(state: DisplayState, rng: RandomSource): Action {
   const legal = state.prompt!.legal;
-  const me = state.seats.find((s) => s.isHuman)!;
+  const me = state.seats.find((s) => s.isMe)!;
   const roll = randomInt(rng, 100);
   if (legal.canBetOrRaise && roll < 15) return { type: 'raise', to: legal.minTo };
   if (legal.canBetOrRaise && roll < 18) return { type: 'allIn' };
@@ -71,11 +70,11 @@ function invariants(total: number) {
     if (inPlay !== total) throw new Error(`Chips on screen ${inPlay} vs ${total} (hand ${s.handNumber})`);
     for (const seat of s.seats) {
       if (seat.stack < 0 || seat.bet < 0) throw new Error('Negative chips on screen');
-      if (!seat.isHuman && seat.cards && !(s.street === 'showdown' || s.runout)) {
+      if (!seat.isMe && seat.cards && !(s.street === 'showdown' || s.runout)) {
         throw new Error(`${seat.name}'s cards are showing before a showdown (hand ${s.handNumber})`);
       }
     }
-    if (s.prompt && s.toAct !== s.seats.findIndex((x) => x.isHuman)) throw new Error('Prompt shown on the wrong turn');
+    if (s.prompt && s.toAct !== s.seats.findIndex((x) => x.isMe)) throw new Error('Prompt shown on the wrong turn');
   };
 }
 
@@ -88,7 +87,7 @@ describe('game controller', () => {
     expect(final.result!.of).toBe(6);
     expect(final.result!.place).toBeGreaterThanOrEqual(1);
     expect(final.history.length).toBeGreaterThan(0);
-    for (const h of final.history) expect(h.result).toEqual({ ok: true });
+    for (const h of final.history) expect(h.reveal?.ok).toBe(true);
   });
 
   it('runs bots-only tables of every size to a single winner', async () => {

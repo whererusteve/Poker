@@ -1,5 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { HmacStream, shuffledDeck, type Dealer, type RandomSource } from '@poker/engine';
-import type { Scheduler } from '../src/game/controller';
+import { loadContent } from '../src/content';
+import type { Scheduler } from '../src/runner';
+
+/** The real content files from the repo, as the server reads them. */
+const contentDir = new URL('../../../content/', import.meta.url);
+export const CONTENT = loadContent(
+  readFileSync(new URL('bots.yaml', contentDir), 'utf8'),
+  readFileSync(new URL('ladder.yaml', contentDir), 'utf8'),
+);
 
 /** A clock that only moves when the test says so. */
 export class ManualScheduler implements Scheduler {

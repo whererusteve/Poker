@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { browserEquity } from '../game/equity';
-import { GameController, type MatchSetup } from '../game/controller';
-import type { DisplayState, MatchResult } from '../game/display';
+import { GameController, type MatchController, type MatchSetup } from '@poker/game';
+import type { DisplayState, MatchResult } from '@poker/game';
 import { PACE, useSettings } from '../settings';
 import { ActionBar } from './ActionBar';
 import { Backdrop } from './Backdrop';
@@ -43,21 +43,27 @@ export function MatchScreen({
   return <MatchView controller={controller} title={title} onLeave={onLeave} renderOver={renderOver} />;
 }
 
-function MatchView({
+/** The table, your controls and the side panels, for any match: solo or online. */
+export function MatchView({
   controller,
   title,
   onLeave,
   renderOver,
+  online = false,
+  banner,
 }: {
-  controller: GameController;
+  controller: MatchController;
   title: string;
   onLeave: () => void;
   renderOver: (result: MatchResult, state: DisplayState) => React.ReactNode;
+  online?: boolean;
+  /** A notice across the top, e.g. "Reconnecting…". */
+  banner?: React.ReactNode;
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
   const [panel, setPanel] = useState<'verify' | 'log' | 'settings' | 'leave' | null>(null);
   const lastLog = state.log[state.log.length - 1];
-  const verified = state.history[0];
+  const verified = state.history.find((h) => h.reveal);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -83,7 +89,7 @@ function MatchView({
         <div className="topbar-right">
           <button
             type="button"
-            className={`btn icon ghost verify-btn${verified ? (verified.result.ok ? ' ok' : ' bad') : ''}`}
+            className={`btn icon ghost verify-btn${verified?.reveal ? (state.history.every((h) => !h.reveal || h.reveal.ok) ? ' ok' : ' bad') : ''}`}
             aria-label="Verify the deal"
             title="Verify the deal"
             onClick={() => setPanel('verify')}
@@ -99,6 +105,8 @@ function MatchView({
         </div>
       </header>
 
+      {banner}
+
       <main className="table-wrap">
         <TableView state={state} />
       </main>
@@ -110,14 +118,20 @@ function MatchView({
         {lastLog?.text}
       </div>
 
-      {panel === 'verify' && <VerifyPanel state={state} onClose={() => setPanel(null)} />}
+      {panel === 'verify' && <VerifyPanel state={state} onClose={() => setPanel(null)} online={online} />}
       {panel === 'log' && <LogPanel state={state} onClose={() => setPanel(null)} />}
       {panel === 'settings' && <SettingsPanel onClose={() => setPanel(null)} />}
       {panel === 'leave' && (
         <div className="overlay" role="dialog" aria-modal="true" aria-label="Leave the match?">
           <div className="overlay-card panel">
             <h2 className="neon-m">Leave the table?</h2>
-            <p>This match ends and your chips stay here.</p>
+            <p>
+              {online
+                ? state.status === 'playing'
+                  ? "The game goes on without you: you'll be folded every hand until it ends."
+                  : 'You can come back to this table with its code.'
+                : 'This match ends and your chips stay here.'}
+            </p>
             <div className="row">
               <button type="button" className="btn" onClick={() => setPanel(null)} autoFocus>
                 Keep playing

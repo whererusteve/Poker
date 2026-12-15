@@ -1,6 +1,6 @@
 import type { Action } from '@poker/engine';
 import { useEffect, useMemo, useState } from 'react';
-import type { DisplayState } from '../game/display';
+import type { DisplayState } from '@poker/game';
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -91,10 +91,11 @@ export function ActionBar({ state, onAct }: { state: DisplayState; onAct: (a: Ac
 
   if (!prompt || !legal) {
     const acting = state.toAct !== null ? state.seats[state.toAct] : null;
-    const me = state.seats.find((s) => s.isHuman);
+    const me = state.seats.find((s) => s.isMe);
     let text = '';
     if (state.status === 'match-over') text = '';
-    else if (acting && !acting.isHuman) text = `${acting.name} is thinking…`;
+    else if (state.status === 'out') text = "You're out of chips. Watching the rest.";
+    else if (acting && !acting.isMe) text = `${acting.name} is thinking…`;
     else if (me?.folded) text = 'You folded. Next hand soon.';
     return (
       <div className="action-bar waiting" aria-live="polite">

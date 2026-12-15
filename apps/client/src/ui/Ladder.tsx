@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { BotProfile, Ladder } from '../content/content';
-import type { MatchSetup } from '../game/controller';
+import type { BotProfile, Ladder } from '@poker/game';
+import type { MatchSetup } from '@poker/game';
 import { MatchScreen } from './MatchScreen';
 import { Screen, VsScreen, initials } from './Screens';
 
