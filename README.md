@@ -3,7 +3,7 @@ A non biased poker app for homies
 
 No-Limit Hold'em, arcade style in neon synthwave, with a provably fair dealer, a broadcast booth, custom music, avatars and tradeable totems.
 
-**Status:** Phase 2, "Arcade Table", is built. You can play the Arcade Ladder, a Sit & Go or a heads-up duel against bots in the browser, on a phone or a laptop, with placeholder art and placeholder bot writing. Phase 1, "The Honest Dealer", sits underneath it: the rules engine, the shuffle and the fairness proof. Phase 3 (the booth: announcer, commentary and music) is next. See the [roadmap](docs/PROJECT_PLAN.md#13-roadmap).
+**Status:** Phase 2, "Arcade Table", is built. You can play the Arcade Ladder, a Sit & Go or a heads-up duel against bots in the browser, on a phone or a laptop, with placeholder art and placeholder bot writing. You can also **play with friends** at a private table with an invite code (see below). Phase 1, "The Honest Dealer", sits underneath it all: the rules engine, the shuffle and the fairness proof. Phase 3 (the booth: announcer, commentary and music) is next. See the [roadmap](docs/PROJECT_PLAN.md#13-roadmap).
 
 ## Read
 
@@ -27,15 +27,45 @@ While `npm run dev` is running, any change you save (to the bot file, say) shows
 
 On a keyboard: **F** fold, **C** check or call, **R** bet or raise, **A** all in, **Enter** to confirm, **Esc** to back out.
 
+## Play with friends
+
+Online tables need the game server: a small program that deals the cards and passes moves between everyone's devices. For a home game, your own computer can be the server.
+
+```
+npm install
+npm run server
+```
+
+It prints two addresses:
+
+- **On this computer:** open this one yourself.
+- **On your network:** send this one to friends on the **same Wi-Fi**. It looks like `http://192.168.1.23:8787`.
+
+Then **Play with Friends → Open a table**. You get a six-character table code and an invite link to send. Friends open the link (or type the code), pick a name and join. As the host you choose bots for empty seats, blind speed, the shot clock and starting chips, then **Shuffle up & deal**.
+
+Good to know:
+
+- Keep the terminal open while you play. **Ctrl+C** stops the server and ends every table.
+- If someone's connection drops, their seat is held. The dealer checks or folds for them until they're back. Reloading the page offers **Back to table** on the title screen.
+- Friends join between games, not in the middle of one.
+- Your computer may ask whether to let Node.js accept connections. Say yes for private networks only.
+- Seeds are revealed when the match ends, and every device then checks every deal it was in. Online, your device also adds its own random seed to every shuffle. [How that works](docs/FAIRNESS.md#online-tables-the-fingerprint-goes-out-a-hand-early).
+
+For friends **not** on your Wi-Fi, the server has to run somewhere on the internet. That needs a hosting service, and the `Dockerfile` in this folder is ready for one. It hasn't been set up: choosing where it lives is still an open decision (plan §15, #20).
+
+To work on the online screens with live reloading, run `npm run dev:server` in one terminal and `npm run dev` in another.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | Play in the browser, with changes showing up as you save |
-| `npm run build` | Builds the finished game into `apps/client/dist`, ready to put on a website |
+| `npm run server` | Builds everything and starts the game server for a home game (see above) |
+| `npm run dev:server` | The game server on its own, restarting when you save, for use alongside `npm run dev` |
+| `npm run build` | Builds the finished game into `apps/client/dist` and the server into `apps/server/dist` |
 | `npm run play` | The text version in the terminal. After a hand, type `v` to check that hand's deal was honest. |
 | `npm run play -- --bots 2` | A smaller table. The extra `--` passes the option through to the game. |
 | `npm run play -- --fast` | No pauses between the bots' moves |
 | `npm test` | Runs every rules, fairness, bot and content test (about 10 seconds), and checks your content files |
-| `npm run e2e` | Builds the game and plays it in a real browser, phone-sized and laptop-sized (about a minute) |
+| `npm run e2e` | Builds the game and plays it in a real browser, phone-sized and laptop-sized, including two friends at an online table (about two minutes) |
 | `npm run fairness` | Writes a fresh [fairness report](reports/fairness-report.md) from a million shuffles (about a minute) |
 | `npm run typecheck` | Checks the code for mistakes without running it |
 
@@ -56,10 +86,13 @@ If something's off, the game doesn't crash. It opens a screen listing each probl
 ```
 content/              YOUR files: bot personalities and the ladder
 apps/client/          the game you see: table, screens, settings
-  src/game/             the match controller (turns engine events into what's on screen)
-  src/ui/               the screens and the table
+  src/ui/               the screens and the table (Online.tsx: playing with friends)
+  src/net/              the live connection to the game server
   src/styles/           the neon look
   e2e/                  browser tests that play the built game
+apps/server/          the game server: private tables, invite codes, the online dealer
+packages/game/        running a match: the dealer's side, and what each player's screen shows.
+                        The same code runs solo in the browser and online on the server.
 packages/engine/      the rules brain: shuffle, deal, betting, side pots, hand ranking, bots
   src/                  the engine itself, with plain-English notes throughout
   test/                 the tests that prove it works

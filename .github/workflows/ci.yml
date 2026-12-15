@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - name: Type check
         run: npm run typecheck
-      - name: Rules, fairness and evaluator tests
+      - name: Rules, fairness, evaluator and online-table tests
         run: npm test
       - name: Bots play a full game (every deal verified, chips counted every hand)
         run: npm run play -- --auto --hands 500
@@ -47,7 +47,7 @@ jobs:
       - run: npm ci
       - name: Install the test browser
         run: npx playwright install --with-deps chromium
-      - name: Build the game and play it on a phone-sized and a laptop-sized screen
+      - name: Build the game and the server, then play solo and with two friends online, on a phone-sized and a laptop-sized screen
         run: npm run e2e
       - name: Keep the failure details
         if: failure()

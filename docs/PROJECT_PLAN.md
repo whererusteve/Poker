@@ -1,7 +1,7 @@
 # [Working Title]: No-Limit Hold'em, Arcade Edition
-## Project Plan, v0.4
+## Project Plan, v0.5
 
-**Status:** Phases 1 and 2 are built (see §13): the honest dealer, and the arcade table you can play in a browser. Phase 2 is waiting on your bot writing. Phase 3, the booth, is next. The core decisions are in the decision log (§15).
+**Status:** Phases 1 and 2 are built (see §13): the honest dealer, and the arcade table you can play in a browser. The heart of Phase 5 is built early, at your request: private tables with friends through invite codes, on your home Wi-Fi today, and ready to host on the internet when you choose a host. Phase 2 is waiting on your bot writing. Phase 3, the booth, is next. The core decisions are in the decision log (§15).
 **Lines marked "→ Still open"** are decisions that remain. None of them blocks Phase 2.
 **Companion doc:** [`SOUNDBITES.md`](./SOUNDBITES.md) is the booth script and recording spec.
 
@@ -58,6 +58,8 @@ This is the promise the code has to keep. Later it becomes a short "How we deal"
 "Server-authoritative" means the deck lives **only on the server**. Your phone receives your two hole cards and the community cards, and nothing else. Opponents' cards are never sent to your device until showdown. Even a hacked copy of the app can't peek, because the information was never sent.
 
 In single-player mode the "server" is your own device. That's fine, because the only person you could cheat is yourself. The bots still get only their own cards (§5.4).
+
+**Built.** The online dealer is `apps/server`. Every message from the dealer goes either to the whole table or to one seat, and the only one-seat messages are your own cards and your own buttons. Each device adds its own random seed to every shuffle and checks the whole match at the end ([FAIRNESS.md](./FAIRNESS.md#online-tables-the-fingerprint-goes-out-a-hand-early)).
 
 ### 4.3 Provably fair: verify any hand yourself
 
@@ -366,11 +368,13 @@ One codebase runs on phones, tablets and laptops. It's shared with friends as a 
 ```
 poker/
 ├── packages/
-│   └── engine/        ← the rules brain: shuffle, deal, betting, side pots, hand ranking.
-│                         No graphics, no sound. Pure logic, heavily tested.
+│   ├── engine/        ← the rules brain: shuffle, deal, betting, side pots, hand ranking.
+│   │                     No graphics, no sound. Pure logic, heavily tested.
+│   └── game/          ← running a match: the dealer's side and each player's screen.
+│                         Shared by the browser (solo) and the server (online).
 ├── apps/
 │   ├── client/        ← what you see and hear: table, avatars, booth, music player
-│   └── server/        ← the dealer for online tables (Phase 5+)
+│   └── server/        ← the dealer for online tables: rooms, invite codes, live connections
 ├── content/           ← YOUR files: booth script, bot personalities, ring names, totem lore
 ├── assets/
 │   └── audio/vo/      ← your recordings
@@ -387,7 +391,7 @@ poker/
 | Table and animation | **React + CSS** (changed from Phaser in Phase 2) | Text stays crisp at any size, screen readers can read the table, and the browser tests can press real buttons. Phaser stays an option if a later effect needs it. |
 | Menus, avatar editor, trading | **React** | The standard for app-style screens |
 | Audio | **Web Audio API** | Built into browsers. Real buses, gain automation, filters for ducking. |
-| Online play | **Node.js + WebSockets** (likely Colyseus) | Real-time multiplayer rooms |
+| Online play | **Node.js + WebSockets** (the small `ws` library; Colyseus wasn't needed) | Real-time multiplayer rooms. The rooms are simple enough that a framework would add more than it saves. |
 | Data | **SQLite → Postgres** | Accounts, totems, trade history, hand histories |
 | Tests | **Vitest** | Fast test runner for the fairness and rules suites |
 | Browser tests | **Playwright** | Plays the built game in a real browser at phone and laptop sizes |
@@ -407,7 +411,7 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 | **2** ✅ | **Arcade Table** | L | Play a 6-max Sit & Go and the Arcade Ladder vs bots in the browser, on your phone. Placeholder art. | Write bot personalities, bios and taunts; react to the neon look in a playable build |
 | **3** | **The Booth** | M | Mixer, custom music loader, ducking, commentary director, subtitles. Your recordings drop straight in. | Record the rest; curate the default soundtrack; tune the mix |
 | **4** | **Avatars and Ring Names** | M | Avatar editor, emotes, ring-name intros, totems displayed on the cards | Ring-name list, avatar wardrobe wish list, totem world decision |
-| **5** | **Homies Online** | XL | Private tables with friends through invite codes. Accounts. "Verify this hand." | Run a real home-game playtest |
+| **5** ◐ | **Homies Online** | XL | Private tables with friends through invite codes. Accounts. "Verify this hand." | Run a real home-game playtest |
 | **6** | **Totem Economy** | L | Minting, history records, Moment Totems, trading | Totem lore and naming |
 | **7** | **Polish and Launch Prep** | M | Accessibility pass, instant replay, Shuffle Lab, legal review checklist, PWA install | Integrity charter copy, "How we deal" page |
 
@@ -419,6 +423,8 @@ Each phase ends with something you can actually play or hear. Sizes are relative
 - the **Heads-Up Duel** with a VS intro
 
 The table works on a phone and a laptop. It has the ALL IN splash, screen shake, the neon-sign win, the live win-chance bars when everyone is all in, and a deal checker (✔) that verifies every hand. The settings are a four-colour deck, reduce motion, low effects, scanlines, text size, game speed and an optional shot clock. The game can be installed to a home screen and opens offline. The bots are now steered by your content file (§5.4) and think in real win chances after the flop. 106 tests plus 10 browser tests run on every change. Art is placeholder, and every name, bio and taunt in `content/bots.yaml` is waiting for your words.
+
+**Phase 5's core is built early.** "Play with Friends" on the title screen opens a private table with a six-character code (no vowels, so a code can't spell a word). Friends join by typing the code or opening the invite link. The host picks bots for empty seats, blind speed, shot clock and starting chips, then deals. Seats are drawn at random. If someone's connection drops, their seat is held and the dealer checks or folds for them quickly until they're back; reloading the page offers "Back to table" on the title screen. When the match ends, every device checks every deal it was in and shows the final standings, and the table goes back to its lobby for another game. `npm run server` runs it on your computer for a home game on your Wi-Fi. A Dockerfile is ready for hosting it on the internet. Still to come in Phase 5: accounts, hosting, and joining a game already under way.
 
 **Why single-player first:** fairness, arcade feel, the booth and avatars can all be built and proven without servers, accounts or databases. Multiplayer and trading are the biggest jump in complexity, so they come after the fun is proven.
 
@@ -459,6 +465,10 @@ The table works on a phone and a laptop. It has the ALL IN splash, screen shake,
 | 14 | Blind speeds | **Proposed (Phase 2):** blinds go up every 10 hands at Normal, 6 at Turbo and 3 at Hyper, from 10/20 |
 | 15 | Ladder CONTINUE? | **Proposed (Phase 2):** bust and you get 10 seconds to continue. Continuing replays the same boss with a fresh stack and adds one to your credits count. Giving up starts the ladder over. The title is earned now; the totem arrives with totems in Phase 4. |
 | 16 | Shot clock | **Proposed (Phase 2):** off by default, with 15 s or 30 s in settings. When it runs out, the game checks for you if that's free, and folds if it isn't. |
+| 17 | Online shot clock | **Proposed (online):** always on at online tables, so nobody can stall a game: 15, 30 (default) or 60 seconds, chosen by the host. A player whose connection has dropped gets 1.5 seconds. |
+| 18 | Joining late | **Proposed (online):** friends join between games, not in the middle of one. Players who aren't connected when the host deals sit that game out. |
+| 19 | Seats and host | **Proposed (online):** seats drawn at random each game. The first player in is the host; if they leave the lobby, the next player becomes host. |
+| 20 | Hosting | **Open:** where the server lives for friends who aren't on your Wi-Fi. It needs an account with a hosting service, and it makes the game reachable from the internet, so it's your call. |
 
 ---
 

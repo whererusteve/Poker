@@ -1,6 +1,6 @@
 # How the dealer stays honest
 
-*Technical reference for Phase 1, "The Honest Dealer". The public-facing "How we deal" page is a separate piece of writing (plan §3 and Phase 7); this document is the spec it can point to.*
+*Technical reference for Phase 1, "The Honest Dealer", and the online tables. The public-facing "How we deal" page is a separate piece of writing (plan §3 and Phase 7); this document is the spec it can point to.*
 
 Latest statistical results: [reports/fairness-report.md](../reports/fairness-report.md).
 
@@ -9,7 +9,7 @@ Latest statistical results: [reports/fairness-report.md](../reports/fairness-rep
 ## The short version
 
 1. **The shuffle is a real shuffle.** All 52 cards are shuffled before the hand with the Fisher–Yates method, driven by the operating system's cryptographic random generator. Every one of the 52! possible deck orders is equally likely.
-2. **Nobody can change the deck once the hand starts.** In "provably fair" mode the dealer publishes a fingerprint of its secret seed *before* the hand. Afterwards it reveals the seed, and anyone can re-shuffle the deck from it and check every card.
+2. **Nobody can change the deck once the hand starts.** In "provably fair" mode the dealer publishes a fingerprint of its secret seed *before* the hand. Afterwards it reveals the seed, and anyone can re-shuffle the deck from it and check every card. At an online table every player's device also adds a random seed of its own, and checks at the end that it was used.
 3. **We test it like we don't trust it.** A million-shuffle statistics report, exact counts of all 133,784,560 seven-card hands, a fuzz test that plays thousands of random hands checking every chip, and two deliberately broken shuffles to prove the tests can catch a cheat.
 4. **Nothing at the table can peek.** Bots, the broadcast booth and the screen only ever receive what that seat is allowed to see. Hidden cards are not in the data they get.
 
@@ -90,9 +90,25 @@ PASS: seed matches the commitment
 PASS: the 16 dealt cards match the deck
 ```
 
+### Online tables: the fingerprint goes out a hand early
+
+At an online table the dealer is the game server, and the players are on their own devices. The order of events is:
+
+1. As each hand is dealt, the server picks the secret seed for the **next** hand and sends everyone its fingerprint (a `commit` message).
+2. Each device answers with a fresh 128-bit random seed of its own, tagged with that fingerprint. The server keeps the first seed from each seat for that fingerprint, ignores any other, and sends back a receipt (`seed-ok`).
+3. When the next hand is dealt, the deck is shuffled from the secret seed plus every seed that came back, in seat order, using the recipe above. The `hand` message carries the fingerprint, so each screen knows which of its seeds belongs to which hand.
+4. The seeds are revealed **when the match ends**, not after each hand (decision #7). A revealed deck shows the cards everyone folded, and seeing those mid-game would show how people play.
+5. Each device then checks every hand it was dealt into, by itself: the seed matches the fingerprint it was shown before the hand; its own two cards and the board sit at the right places in the re-created deck; and its own seed is in the list. A seed the server sent a receipt for **has** to be there, or the hand fails. A seed sent without a receipt coming back (usually a connection dropping at that moment) is shown as a note on that hand, so a dealer can't quietly leave a player out.
+
+Why the fingerprint goes out early: the server is locked into its secret seed before any player's seed arrives, so it can't pick a seed that suits theirs. The players never see the secret seed until the end, so they can't steer the deck either. As long as one device's seed is truly random, the server couldn't have chosen the deck, and no player could have predicted it.
+
+The first hand of a match waits up to three seconds for every connected device's seed. A player whose connection has dropped just doesn't add one; the hand is still dealt and still checkable.
+
+The code is `CommitAheadDealer` in [`apps/server/src/room.ts`](../apps/server/src/room.ts), and the device-side checks are in [`packages/game/src/viewer.ts`](../packages/game/src/viewer.ts). The server tests play whole online matches over real connections and check every deal on every player's screen.
+
 ### What this does and doesn't prove
 
-It proves the deck wasn't changed after the commitment and that the cards dealt are the cards that seed produces. It does **not** prove on its own that nobody saw the server seed during the hand. For online play (Phase 5) that's a server security question: the deck and seed live only on the server until the reveal (plan §4.2). In single-player everything runs on your own device anyway.
+It proves the deck wasn't changed after the commitment and that the cards dealt are the cards that seed produces. It does **not** prove that nobody saw the deck during the hand. The server has to know the cards to deal them. Online, the deck and seeds live only in the server's memory until the reveal, and each player is only ever sent their own cards (see §5). Trusting the server not to leak them is the same trust you give a dealer at a real table; private tables among friends keep that circle small. In single-player everything runs on your own device anyway.
 
 ## 3. Statistics
 
@@ -126,6 +142,8 @@ The engine hands out two kinds of view:
 - `seatView(seat)`: the public view plus that seat's own two cards.
 
 Bots receive a `seatView` and nothing else, and the booth (Phase 3) will receive only public events. The event log never contains hidden cards. The fuzz test checks this on every action of every hand.
+
+Online, the same rule decides what goes over the network. The dealer's messages go either to the whole table or to one seat, and the only one-seat messages are your own two cards and your own buttons. A player who reconnects is caught up with the table's messages and their own, never anyone else's. The server tests check that each player received exactly one pair of cards per hand, and that it matched their seat's place in the revealed deck.
 
 ## 6. House rules and simplifications
 
