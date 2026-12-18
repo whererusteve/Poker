@@ -74,7 +74,9 @@ test('a Sit & Go deals you in, and every finished hand verifies', async ({ page 
 });
 
 test('a heads-up duel plays through to a result', async ({ page }) => {
-  test.setTimeout(150_000);
+  // How many hands a match takes is down to the cards: usually under a
+  // minute, now and then much longer, and slower again on a busy test machine.
+  test.setTimeout(270_000);
   await page.goto('/');
   await page.getByRole('button', { name: 'Heads-Up Duel' }).click();
   // The Maniac bets the most, so big pots come quickly.
@@ -85,7 +87,7 @@ test('a heads-up duel plays through to a result', async ({ page }) => {
   await expect(async () => {
     await playBig(page);
     await expect(page.locator('.overlay.match-over')).toBeVisible({ timeout: 300 });
-  }).toPass({ timeout: 130_000 });
+  }).toPass({ timeout: 240_000 });
   await expect(page.locator('.overlay.match-over')).toContainText(/of 2|Winner|You win/i);
 
   // The deal checker still opens after the match, and every hand checks out.
