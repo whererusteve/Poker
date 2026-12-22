@@ -9,6 +9,7 @@ No-Limit Hold'em, arcade style in neon synthwave, with a provably fair dealer, a
 
 - [Project plan](docs/PROJECT_PLAN.md)
 - [How the dealer stays honest](docs/FAIRNESS.md) and the latest [fairness report](reports/fairness-report.md)
+- [Put the game online with a Raspberry Pi](docs/RASPBERRY_PI.md)
 - [Booth script and recording spec](docs/SOUNDBITES.md)
 - [Style tile](docs/design/STYLE_TILE.md): the neon synthwave look
 
@@ -61,7 +62,7 @@ Good to know:
 - Your computer may ask whether to let Node.js accept connections. Say yes for private networks only.
 - Seeds are revealed when the match ends, and every device then checks every deal it was in. Online, your device also adds its own random seed to every shuffle. [How that works](docs/FAIRNESS.md#online-tables-the-fingerprint-goes-out-a-hand-early).
 
-For friends **not** on your Wi-Fi, the server has to run somewhere on the internet. That could be a hosting service or a Raspberry Pi at home, and the `Dockerfile` in this folder is ready for either. It hasn't been set up: where it lives, and how friends reach it, is still an open decision (plan §15, #20).
+For friends **not** on your Wi-Fi, follow [Put the game online](docs/RASPBERRY_PI.md). It starts with a free temporary address you can try tonight from your own computer, then sets up a Raspberry Pi with a permanent one through Cloudflare Tunnel.
 
 To work on the online screens with live reloading, run `npm run dev:server` in one terminal and `npm run dev` in another.
 

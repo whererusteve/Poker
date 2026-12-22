@@ -559,3 +559,33 @@ describe('serving the game', () => {
     expect(resolveInside(root, '/a%00b')).toBeNull();
   });
 });
+
+describe('behind a tunnel or a proxy', () => {
+  const connect = (to: number, headers: Record<string, string>) => {
+    const c = new Client(headers, to);
+    return c.opened().then(() => c, () => null);
+  };
+
+  it('a Cloudflare Tunnel: the public address works, and visitors are told apart by the address Cloudflare gives', async () => {
+    const tunnelled = createGameServer({ content: CONTENT.content, staticDir: root, pace: 0, trustProxy: 'cloudflare', limits: { perAddress: 1 } });
+    const to = await tunnelled.listen(0, '127.0.0.1');
+    const from = (ip: string, extra = {}) => ({ Host: 'poker.example.com', Origin: 'https://poker.example.com', 'CF-Connecting-IP': ip, ...extra });
+    const first = await connect(to, from('203.0.113.1'));
+    expect(first).not.toBeNull();
+    // A made-up X-Forwarded-For doesn't make the same visitor look new.
+    expect(await connect(to, from('203.0.113.1', { 'X-Forwarded-For': '198.51.100.9' }))).toBeNull();
+    expect(await connect(to, from('203.0.113.2'))).not.toBeNull();
+    // Another website still can't connect.
+    expect(await connect(to, from('203.0.113.3', { Origin: 'https://evil.example' }))).toBeNull();
+    await tunnelled.close();
+  });
+
+  it('your own proxy: only the address it added counts', async () => {
+    const proxied = createGameServer({ content: CONTENT.content, staticDir: root, pace: 0, trustProxy: 'forwarded', limits: { perAddress: 1 } });
+    const to = await proxied.listen(0, '127.0.0.1');
+    expect(await connect(to, { 'X-Forwarded-For': '203.0.113.1' })).not.toBeNull();
+    expect(await connect(to, { 'X-Forwarded-For': '198.51.100.9, 203.0.113.1' })).toBeNull();
+    expect(await connect(to, { 'X-Forwarded-For': '203.0.113.1, 203.0.113.2' })).not.toBeNull();
+    await proxied.close();
+  });
+});

@@ -18,8 +18,13 @@ export interface GameServerOptions extends RoomOptions {
    * only pages served from this same address can.
    */
   allowedOrigins?: string[];
-  /** Use the X-Forwarded-For address (only behind a proxy you run). */
-  trustProxy?: boolean;
+  /**
+   * Where to read a visitor's real address when something passes connections
+   * on. Only safe when nothing can reach the server except through it.
+   *   'cloudflare'  a Cloudflare Tunnel (its CF-Connecting-IP header)
+   *   'forwarded'   one proxy of your own that adds to X-Forwarded-For
+   */
+  trustProxy?: 'cloudflare' | 'forwarded' | null;
   limits?: Partial<HubLimits & ConnectionLimits>;
   log?: (line: string) => void;
 }
@@ -94,10 +99,13 @@ export function createGameServer(options: GameServerOptions): GameServer {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
 
   function addressOf(req: IncomingMessage): string {
-    if (options.trustProxy) {
-      const forwarded = req.headers['x-forwarded-for'];
-      const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim();
-      if (first) return first;
+    if (options.trustProxy === 'cloudflare') {
+      const visitor = req.headers['cf-connecting-ip'];
+      if (typeof visitor === 'string' && visitor) return visitor;
+    } else if (options.trustProxy === 'forwarded') {
+      // The proxy adds the real address at the end. Anything before it came from the visitor, who could have made it up.
+      const last = String(req.headers['x-forwarded-for'] ?? '').split(',').pop()!.trim();
+      if (last) return last;
     }
     return req.socket.remoteAddress ?? 'unknown';
   }

@@ -16,7 +16,8 @@ import { createGameServer } from './server';
  *   STATIC_DIR        the built game (apps/client/dist)
  *   CONTENT_DIR       bots.yaml and ladder.yaml (content/)
  *   ALLOWED_ORIGINS   other web addresses allowed to connect, comma separated
- *   TRUST_PROXY       "1" when running behind a proxy that sets X-Forwarded-For
+ *   TRUST_PROXY       "cloudflare" behind a Cloudflare Tunnel, or "1" behind your own proxy that sets
+ *                     X-Forwarded-For. Use it with HOST=127.0.0.1, so nobody can go around the proxy.
  *   PACE              how long the dealer pauses, as a multiplier (1 = normal, 0.5 = twice as fast)
  */
 
@@ -48,7 +49,7 @@ const game = createGameServer({
   content: content.content,
   staticDir: hasGame ? staticDir : null,
   allowedOrigins: (process.env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
-  trustProxy: process.env.TRUST_PROXY === '1',
+  trustProxy: process.env.TRUST_PROXY === 'cloudflare' ? 'cloudflare' : process.env.TRUST_PROXY === '1' ? 'forwarded' : null,
   pace,
   log: (line) => console.log(`[${new Date().toISOString()}] ${line}`),
 });
