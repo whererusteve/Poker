@@ -16,6 +16,7 @@
     "src",
     "test",
     "vite.config.ts",
+    "vite.download.config.ts",
     "e2e",
     "playwright.config.ts"
   ]

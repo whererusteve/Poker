@@ -92,6 +92,8 @@ export function serveStatic(root: string, req: IncomingMessage, res: ServerRespo
       return;
     }
   }
+  // The one-file version is for saving, not for opening here (the page rules above would block it).
+  if (path.basename(file) === 'holdem.html') res.setHeader('Content-Disposition', 'attachment; filename="holdem.html"');
   const ext = path.extname(file).toLowerCase();
   res.writeHead(200, {
     'Content-Type': TYPES[ext] ?? 'application/octet-stream',

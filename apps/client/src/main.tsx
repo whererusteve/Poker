@@ -10,6 +10,9 @@ import './styles/backdrop.css';
 import './styles/table.css';
 import './styles/screens.css';
 import { App } from './App';
+import { IS_DOWNLOAD, watchForInstall } from './install';
+
+watchForInstall();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -17,8 +20,9 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// Offline support, in the built game only (never while developing).
-if (import.meta.env.PROD) {
+// Offline support, in the built game only (never while developing). The one-file
+// download is already offline.
+if (import.meta.env.PROD && !IS_DOWNLOAD) {
   try {
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

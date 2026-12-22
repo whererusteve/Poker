@@ -6,7 +6,14 @@
 //   updates arrive, and fall back to the saved copy when offline.
 const CACHE = 'holdem-v1';
 
-self.addEventListener('install', () => self.skipWaiting());
+// Everything needed to play, saved up front so the game opens offline from the
+// first visit. The build fills this list in (see vite.config.ts).
+const PRECACHE = [];
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)));
+});
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(

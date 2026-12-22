@@ -20,6 +20,9 @@
 .btn.big { min-height: 58px; font-size: 1.05rem; }
 .menu-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .menu-row .btn { font-size: 0.9rem; padding-inline: 0.5em; }
+.get-app { display: grid; gap: 8px; justify-items: start; }
+.get-app h3 { margin: 0; font: 400 1.05rem/1.2 var(--font-display); }
+.get-app .btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .fineprint { color: var(--muted); font-size: 0.78rem; text-align: center; margin: 2vh 0 0; }
 
 /* ── Setup panels ────────────────────────────────────────────────────── */

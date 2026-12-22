@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && npm run build:download",
+    "build:download": "vite build --mode download --config vite.download.config.ts",
     "preview": "vite preview"
   },
   "devDependencies": {

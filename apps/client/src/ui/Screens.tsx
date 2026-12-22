@@ -21,10 +21,13 @@ export function Screen({ children, className = '' }: { children: ReactNode; clas
 export function TitleScreen({
   onPick,
   rejoin = null,
+  offerApp = false,
 }: {
-  onPick: (where: 'ladder' | 'sng' | 'duel' | 'online' | 'rejoin' | 'settings' | 'fair') => void;
+  onPick: (where: 'ladder' | 'sng' | 'duel' | 'online' | 'rejoin' | 'settings' | 'fair' | 'get-app') => void;
   /** A table this device still has a seat at. */
   rejoin?: string | null;
+  /** Show "Get the app": not when it's already installed or downloaded. */
+  offerApp?: boolean;
 }) {
   return (
     <Screen className="title-screen">
@@ -58,6 +61,11 @@ export function TitleScreen({
             Settings
           </button>
         </div>
+        {offerApp && (
+          <button type="button" className="btn ghost" onClick={() => onPick('get-app')}>
+            Get the app
+          </button>
+        )}
       </nav>
       <p className="fineprint">Play chips only. Nothing to buy, nothing to cash out.</p>
     </Screen>

@@ -27,6 +27,15 @@ While `npm run dev` is running, any change you save (to the bot file, say) shows
 
 On a keyboard: **F** fold, **C** check or call, **R** bet or raise, **A** all in, **Enter** to confirm, **Esc** to back out.
 
+## Get the app
+
+**Get the app** on the title screen offers two ways to keep the game:
+
+- **Download it.** The whole game in one file, `holdem.html`, for a computer. Double-click it and play the bots with no internet and nothing to install. `npm run build` makes it at `apps/client/dist/holdem.html`, so you can also send it to someone yourself. To join an online table from it, open the invite link in a browser.
+- **Install it.** Its own icon and window, on a phone or a computer. Browsers only offer this from a secure (`https`) address or on the computer running the server, so phones have to wait until the game has a home on the internet. iPhones can use **Share → Add to Home Screen** in Safari.
+
+A downloaded copy doesn't update itself: download it again to get a newer version.
+
 ## Play with friends
 
 Online tables need the game server: a small program that deals the cards and passes moves between everyone's devices. For a home game, your own computer can be the server.
@@ -61,7 +70,7 @@ To work on the online screens with live reloading, run `npm run dev:server` in o
 | `npm run dev` | Play in the browser, with changes showing up as you save |
 | `npm run server` | Builds everything and starts the game server for a home game (see above) |
 | `npm run dev:server` | The game server on its own, restarting when you save, for use alongside `npm run dev` |
-| `npm run build` | Builds the finished game into `apps/client/dist` and the server into `apps/server/dist` |
+| `npm run build` | Builds the finished game into `apps/client/dist`, including the one-file download `holdem.html`, and the server into `apps/server/dist` |
 | `npm run play` | The text version in the terminal. After a hand, type `v` to check that hand's deal was honest. |
 | `npm run play -- --bots 2` | A smaller table. The extra `--` passes the option through to the game. |
 | `npm run play -- --fast` | No pauses between the bots' moves |
