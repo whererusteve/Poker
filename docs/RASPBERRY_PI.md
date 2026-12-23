@@ -11,6 +11,8 @@ By the end, the game lives on a Pi at home and friends open it at your own addre
 | 3 | [Put the game on the Pi](#3-put-the-game-on-the-pi) | 15 minutes | |
 | 4 | [Give it a permanent address](#4-give-it-a-permanent-address) | 20 minutes, plus waiting for the domain | A domain name, paid yearly |
 
+**Only want to play at home?** You don't need Cloudflare, an account or a domain. See [Just your home network](#just-your-home-network).
+
 You can stop after step 1 and still play with friends anywhere, as long as you don't mind a new address each time.
 
 ## 1. Try it tonight, without a Pi
@@ -73,7 +75,7 @@ bash scripts/pi-setup.sh
 
 The first line downloads the game. (`-b …` picks the branch the game is on. Leave it out once that work is on the main branch.) The [script](../scripts/pi-setup.sh) installs Node.js, builds the game and sets it up to start whenever the Pi does. It finishes with **"The poker server is running on this Pi."**
 
-For now only the Pi itself can reach it. That's on purpose: the tunnel will be the only way in, even on your own Wi-Fi.
+For now only the Pi itself can reach it, until you choose who else can: [your home network](#just-your-home-network), friends anywhere (step 4), or both.
 
 ## 4. Give it a permanent address
 
@@ -98,6 +100,26 @@ Open `https://poker.yourdomain.com` on a phone with Wi-Fi turned off. If you see
 Cloudflare rearranges its dashboard now and then. If a button has moved, their [setup page](https://developers.cloudflare.com/tunnel/get-started/) has the current steps.
 
 Now that the address is secure (`https`), phones can install the game too: **Get the app** on the title screen.
+
+## Just your home network
+
+Nothing here goes on the internet, and it keeps working when your internet is down.
+
+**From your own computer:** run `npm install` once, then `npm run server`. It prints an address for everyone on your Wi-Fi, like `http://192.168.1.23:8787`.
+
+**From the Pi**, so it's always on: do steps 2 and 3, but add `--home` to the last command:
+
+```
+bash scripts/pi-setup.sh --home
+```
+
+It finishes by printing the address to open, like `http://poker.local:8787`. If a phone can't find that one, use the one made of numbers. You can add the tunnel later and use both, and the script remembers your choice when you update. To close it off again, use `--no-home`.
+
+Good to know:
+
+- Anyone on your Wi-Fi can open the game. They still need your code to join your table.
+- Guest Wi-Fi often stops devices from seeing each other. Put everyone on the main one.
+- Phones can't install the game or save it for offline play from a home address, because that needs `https`. Playing in the browser works as normal.
 
 ## Who can get in
 
@@ -126,5 +148,6 @@ To keep strangers out completely, Cloudflare Access can ask visitors for an emai
 
 - **The address shows a Cloudflare error page (502).** The tunnel works but the game isn't answering. Check `systemctl status poker`, and that the Service URL is `http://localhost:8787`, with `http` and not `https`.
 - **The tunnel isn't Healthy (error 1033).** The Pi is off, offline, or `cloudflared` has stopped. Check `systemctl status cloudflared`.
+- **Friends on your Wi-Fi can't open the address.** Check they're on the same network and not on mobile data or guest Wi-Fi. On your own computer, let Node.js through if the firewall asks. On the Pi, make sure you ran the script with `--home`.
 - **`poker.local` isn't found.** Give the Pi a few more minutes, then look up its address in your router's list of devices and use that instead: `ssh yourname@192.168.1.50`.
 - **The build stops with "Killed".** The Pi ran out of memory. Restart it with `sudo reboot` and run the script again before doing anything else.

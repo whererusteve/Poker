@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadContent } from '@poker/game';
+import { homeAddresses } from './network';
 import { createGameServer } from './server';
 
 /**
@@ -16,8 +16,8 @@ import { createGameServer } from './server';
  *   STATIC_DIR        the built game (apps/client/dist)
  *   CONTENT_DIR       bots.yaml and ladder.yaml (content/)
  *   ALLOWED_ORIGINS   other web addresses allowed to connect, comma separated
- *   TRUST_PROXY       "cloudflare" behind a Cloudflare Tunnel, or "1" behind your own proxy that sets
- *                     X-Forwarded-For. Use it with HOST=127.0.0.1, so nobody can go around the proxy.
+ *   TRUST_PROXY       "cloudflare" with a Cloudflare Tunnel running on this computer, or "1" behind your
+ *                     own proxy that sets X-Forwarded-For (with nothing else able to reach the server)
  *   PACE              how long the dealer pauses, as a multiplier (1 = normal, 0.5 = twice as fast)
  */
 
@@ -45,11 +45,13 @@ if (!content.ok) {
 }
 
 const hasGame = existsSync(path.join(staticDir, 'index.html'));
+const onNetwork = host === '0.0.0.0' || host === '::';
 const game = createGameServer({
   content: content.content,
   staticDir: hasGame ? staticDir : null,
   allowedOrigins: (process.env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   trustProxy: process.env.TRUST_PROXY === 'cloudflare' ? 'cloudflare' : process.env.TRUST_PROXY === '1' ? 'forwarded' : null,
+  homeAddresses: () => (onNetwork ? homeAddresses() : []),
   pace,
   log: (line) => console.log(`[${new Date().toISOString()}] ${line}`),
 });
@@ -58,13 +60,7 @@ const listening = await game.listen(port, host);
 console.log(`\nPoker server is running on port ${listening}.`);
 if (!hasGame) console.log(`(No built game found at ${staticDir}: run "npm run build" first to serve it.)`);
 console.log(`\n  On this computer:   http://localhost:${listening}`);
-if (host === '0.0.0.0' || host === '::') {
-  for (const list of Object.values(networkInterfaces())) {
-    for (const a of list ?? []) {
-      if (a.family === 'IPv4' && !a.internal) console.log(`  On your network:    http://${a.address}:${listening}`);
-    }
-  }
-}
+if (onNetwork) for (const a of homeAddresses()) console.log(`  On your network:    http://${a}:${listening}`);
 console.log('\nPress Ctrl+C to stop.\n');
 
 const stop = () => {

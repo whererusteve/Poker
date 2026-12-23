@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Sets up the poker server on a Raspberry Pi, or updates it.
 #
-#   bash scripts/pi-setup.sh
+#   bash scripts/pi-setup.sh           set it up, or update it after "git pull"
+#   bash scripts/pi-setup.sh --home    also let devices on your home network connect directly
+#   bash scripts/pi-setup.sh --no-home go back to the tunnel being the only way in
 #
-# Safe to run again: after "git pull", run it to rebuild and restart.
+# Safe to run again. It remembers your last --home or --no-home choice.
 # The guide that goes with it is docs/RASPBERRY_PI.md.
 #
 # What it does:
@@ -11,8 +13,9 @@
 #   2. Builds the game
 #   3. Makes it a background service called "poker" that starts with the Pi
 #
-# The server only listens on the Pi itself. Nothing outside can reach it until
-# you connect a Cloudflare Tunnel, which this script does not do.
+# Without --home the server only listens on the Pi itself, so nothing can reach
+# it until you connect a Cloudflare Tunnel, which this script does not do.
+# Neither choice puts it on the internet.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -26,6 +29,16 @@ stop() { printf '\n\033[1;31m%s\033[0m\n' "$*" >&2; exit 1; }
 [ "$(id -u)" -ne 0 ] || stop "Run this without sudo. It asks for your password when it needs it."
 command -v systemctl >/dev/null || stop "This needs a system with systemd, such as Raspberry Pi OS."
 case "$repo" in *[[:space:]%\"\\]*) stop "Move this folder somewhere without spaces or symbols in its path, then try again." ;; esac
+
+# Your home network: this run's choice, or else the one from last time.
+listen=127.0.0.1
+if grep -qs 'HOST=0\.0\.0\.0' "$unit"; then listen=0.0.0.0; fi
+case "${1:-}" in
+  "") ;;
+  --home) listen=0.0.0.0 ;;
+  --no-home) listen=127.0.0.1 ;;
+  *) stop "I don't know \"$1\". Use --home, --no-home, or nothing." ;;
+esac
 
 node_major() { command -v node >/dev/null && node -p 'process.versions.node.split(".")[0]' || echo 0; }
 
@@ -60,7 +73,7 @@ Wants=network-online.target
 User=$(id -un)
 WorkingDirectory=$repo
 ExecStart=$(command -v node) $repo/apps/server/dist/server.mjs
-Environment=NODE_ENV=production PORT=$port HOST=127.0.0.1 TRUST_PROXY=cloudflare
+Environment=NODE_ENV=production PORT=$port HOST=$listen TRUST_PROXY=cloudflare
 Restart=always
 RestartSec=3
 # It only needs to read its own files, so it isn't allowed to change anything.
@@ -79,7 +92,15 @@ sudo systemctl restart poker
 for _ in $(seq 1 20); do
   if curl -fsS "http://127.0.0.1:$port/healthz" >/dev/null 2>&1; then
     say "The poker server is running on this Pi."
-    echo "It starts by itself whenever the Pi does. Next: connect the tunnel (docs/RASPBERRY_PI.md, step 4)."
+    echo "It starts by itself whenever the Pi does."
+    if [ "$listen" = 0.0.0.0 ]; then
+      printf '\nOn your home network, open either of these:\n\n'
+      echo "  http://$(hostname).local:$port"
+      for a in $(hostname -I); do case "$a" in *:* | 172.1[7-9].* | 169.254.*) ;; *) echo "  http://$a:$port" ;; esac; done
+    else
+      echo "Only this Pi can reach it so far. For your home network, run this again with --home."
+      echo "For friends anywhere, connect the tunnel (docs/RASPBERRY_PI.md, step 4)."
+    fi
     exit 0
   fi
   sleep 1

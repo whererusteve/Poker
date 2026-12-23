@@ -156,3 +156,23 @@ test('a wrong code says so, and the table can be left', async ({ page }) => {
   await page.getByRole('button', { name: 'Leave table' }).click();
   await expect(page.getByRole('button', { name: 'Open a table' })).toBeVisible();
 });
+
+test('on a home network address, the invite link still copies', async ({ page, context }) => {
+  // Browsers take the modern clipboard away from plain http addresses.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Play with Friends' }).click();
+  await page.getByLabel('Your name at the table').fill('Riley');
+  await page.getByRole('button', { name: 'Open a table' }).click();
+  const code = (await page.locator('.room-code').textContent())!;
+  await expect(page.getByText('On the same Wi-Fi')).toBeVisible();
+  await page.getByRole('button', { name: 'Copy invite link' }).click();
+  await expect(page.getByRole('button', { name: 'Link copied ✓' })).toBeVisible();
+  // Paste it somewhere to see what was really copied.
+  const other = await context.newPage();
+  await other.setContent('<textarea></textarea>');
+  await other.locator('textarea').focus();
+  await other.keyboard.press('ControlOrMeta+v');
+  await expect(other.locator('textarea')).toHaveValue(`http://127.0.0.1:4174/?join=${code}`);
+});

@@ -51,6 +51,8 @@ It prints two addresses:
 - **On this computer:** open this one yourself.
 - **On your network:** send this one to friends on the **same Wi-Fi**. It looks like `http://192.168.1.23:8787`.
 
+This stays on your home network: nothing goes on the internet. To leave it running on a Raspberry Pi instead, see [Just your home network](docs/RASPBERRY_PI.md#just-your-home-network).
+
 Then **Play with Friends → Open a table**. You get a six-character table code and an invite link to send. Friends open the link (or type the code), pick a name and join. As the host you choose bots for empty seats, blind speed, the shot clock and starting chips, then **Shuffle up & deal**.
 
 Good to know:

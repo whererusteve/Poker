@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { parseClientMessage, type ServerMsg } from '@poker/game';
 import { Hub, RoomError, type Conn, type HubLimits, type Player, type Room, type RoomOptions } from './room';
+import { isLoopback } from './network';
 import { securityHeaders, serveStatic } from './static';
 
 /**
@@ -19,12 +20,15 @@ export interface GameServerOptions extends RoomOptions {
    */
   allowedOrigins?: string[];
   /**
-   * Where to read a visitor's real address when something passes connections
-   * on. Only safe when nothing can reach the server except through it.
-   *   'cloudflare'  a Cloudflare Tunnel (its CF-Connecting-IP header)
-   *   'forwarded'   one proxy of your own that adds to X-Forwarded-For
+   * Where to read a visitor's real address when something passes connections on.
+   *   'cloudflare'  a Cloudflare Tunnel running on this same computer (its CF-Connecting-IP
+   *                 header). Devices that connect directly are known by their own address.
+   *   'forwarded'   one proxy of your own that adds to X-Forwarded-For. Only safe when
+   *                 nothing can reach the server except through it.
    */
   trustProxy?: 'cloudflare' | 'forwarded' | null;
+  /** This computer's addresses on the home network, for invite links made on the computer itself. */
+  homeAddresses?: () => string[];
   limits?: Partial<HubLimits & ConnectionLimits>;
   log?: (line: string) => void;
 }
@@ -88,6 +92,15 @@ export function createGameServer(options: GameServerOptions): GameServer {
       res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('ok');
       return;
     }
+    if (path === '/network.json') {
+      // Only for someone sitting at this computer: a visitor from outside doesn't get to see home addresses.
+      const local = isLoopback(req.socket.remoteAddress) && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? '');
+      const at = (server.address() as AddressInfo).port;
+      const links = local ? (options.homeAddresses?.() ?? []).map((a) => `http://${a}:${at}`) : [];
+      securityHeaders(res);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ links }));
+      return;
+    }
     if (options.staticDir) {
       serveStatic(options.staticDir, req, res);
       return;
@@ -99,7 +112,7 @@ export function createGameServer(options: GameServerOptions): GameServer {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
 
   function addressOf(req: IncomingMessage): string {
-    if (options.trustProxy === 'cloudflare') {
+    if (options.trustProxy === 'cloudflare' && isLoopback(req.socket.remoteAddress)) {
       const visitor = req.headers['cf-connecting-ip'];
       if (typeof visitor === 'string' && visitor) return visitor;
     } else if (options.trustProxy === 'forwarded') {

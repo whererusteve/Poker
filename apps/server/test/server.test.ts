@@ -1,5 +1,5 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { request } from 'node:http';
+import { get as httpGet, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -8,6 +8,7 @@ import { CryptoRandomSource, newClientSeed, randomInt, type Action } from '@poke
 import { DEFAULT_ROOM_SETTINGS, Viewer, loadContent, type RoomSettings, type ServerMsg, type TableMsg } from '@poker/game';
 import { createGameServer, type GameServer } from '../src/server';
 import { CommitAheadDealer } from '../src/room';
+import { homeAddresses } from '../src/network';
 import { resolveInside } from '../src/static';
 
 const contentDir = new URL('../../../content/', import.meta.url);
@@ -587,5 +588,30 @@ describe('behind a tunnel or a proxy', () => {
     expect(await connect(to, { 'X-Forwarded-For': '198.51.100.9, 203.0.113.1' })).toBeNull();
     expect(await connect(to, { 'X-Forwarded-For': '203.0.113.1, 203.0.113.2' })).not.toBeNull();
     await proxied.close();
+  });
+});
+
+describe('on a home network', () => {
+  it('finds the address other devices can use', () => {
+    const ip = (address: string, internal = false) => [{ address, internal, family: 'IPv4', netmask: '', mac: '', cidr: null }] as never;
+    expect(homeAddresses({ lo: ip('127.0.0.1', true), docker0: ip('172.17.0.1'), eth0: ip('10.0.0.4'), wlan0: ip('192.168.1.23'), en5: ip('169.254.3.3') })).toEqual([
+      '192.168.1.23',
+      '10.0.0.4',
+    ]);
+  });
+
+  it('tells its home address to the computer it runs on, and to nobody else', async () => {
+    const home = createGameServer({ content: CONTENT.content, staticDir: root, pace: 0, homeAddresses: () => ['192.168.1.23'] });
+    const to = await home.listen(0, '127.0.0.1');
+    const ask = (host: string) =>
+      new Promise<unknown>((resolve, reject) => {
+        httpGet({ host: '127.0.0.1', port: to, path: '/network.json', headers: { Host: host } }, (res) => {
+          let body = '';
+          res.on('data', (d) => (body += d)).on('end', () => resolve(JSON.parse(body)));
+        }).on('error', reject);
+      });
+    expect(await ask(`localhost:${to}`)).toEqual({ links: [`http://192.168.1.23:${to}`] });
+    expect(await ask('poker.example.com')).toEqual({ links: [] }); // through a tunnel
+    await home.close();
   });
 });

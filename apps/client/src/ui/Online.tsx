@@ -203,8 +203,48 @@ function OnlineHome({ session, state, joinCode, onExit }: { session: OnlineSessi
 
 // ── The lobby ───────────────────────────────────────────────────────────
 
-function inviteLink(code: string): string {
-  return `${location.origin}${location.pathname}?join=${code}`;
+/**
+ * The address friends should use. Normally it's the one this page came from.
+ * But "localhost" only means something on the computer running the server, so
+ * there, ask the server for its address on the home network.
+ */
+function useFriendsAddress(): string {
+  const here = location.origin + location.pathname;
+  const [address, setAddress] = useState(here);
+  useEffect(() => {
+    if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+    let gone = false;
+    fetch('./network.json')
+      .then((r) => r.json())
+      .then((n: { links?: string[] }) => {
+        if (!gone && n.links?.[0]) setAddress(`${n.links[0]}/`);
+      })
+      .catch(() => {
+        // An older server, or the development one: keep this page's address.
+      });
+    return () => {
+      gone = true;
+    };
+  }, []);
+  return address;
+}
+
+/** Copy text. Browsers keep the modern way for secure addresses, so a home network uses the old one. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const box = document.createElement('textarea');
+    box.value = text;
+    box.readOnly = true;
+    box.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.append(box);
+    box.select();
+    const ok = document.execCommand('copy');
+    box.remove();
+    return ok;
+  }
 }
 
 function Lobby({ session, state, lobby, onLeave }: { session: OnlineSession; state: OnlineState; lobby: LobbyState; onLeave: () => void }) {
@@ -216,20 +256,19 @@ function Lobby({ session, state, lobby, onLeave }: { session: OnlineSession; sta
   const bots = Math.min(s.bots, Math.max(0, room));
   const canStart = isHost && here + bots >= 2 && lobby.status === 'lobby';
   const [copied, setCopied] = useState(false);
+  const address = useFriendsAddress();
   const change = (next: Partial<RoomSettings>) => session.changeSettings({ ...s, ...next });
 
   const copy = async () => {
-    const link = inviteLink(lobby.code);
-    try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ title: "Hold'em with friends", text: `Join my table: ${lobby.code}`, url: link });
-        return;
-      }
-      await navigator.clipboard.writeText(link);
+    const link = `${address}?join=${lobby.code}`;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      // Cancelled? The code is on screen anyway.
+      await navigator.share({ title: "Hold'em with friends", text: `Join my table: ${lobby.code}`, url: link }).catch(() => {});
+      return;
+    }
+    if (await copyText(link)) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Sharing was cancelled, or the clipboard isn't allowed: the code is on screen anyway.
     }
   };
 
@@ -245,6 +284,11 @@ function Lobby({ session, state, lobby, onLeave }: { session: OnlineSession; sta
           <button type="button" className="btn small" onClick={copy}>
             {copied ? 'Link copied ✓' : 'Copy invite link'}
           </button>
+          {address.startsWith('http:') && (
+            <p className="note small friends-address">
+              On the same Wi-Fi, friends can also go to <strong>{address.replace(/^http:\/\/|\/$/g, '')}</strong> and type the code.
+            </p>
+          )}
         </div>
 
         <div className="field">
