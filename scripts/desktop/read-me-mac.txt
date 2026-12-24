@@ -1,0 +1,26 @@
+TO PLAY
+
+Double-click "Start Poker". A small window opens, then the game opens in
+your browser. Keep the window open while you play. Close it to stop.
+
+
+THE FIRST TIME
+
+Your Mac will say it can't check "Start Poker", because it didn't come from
+the App Store. To allow it, once:
+
+  1. Double-click "Start Poker", and choose Done in the message.
+  2. Open System Settings, then Privacy & Security.
+  3. Scroll down to the note about "Start Poker" and choose Open Anyway.
+
+If your Mac asks to let it accept connections or find devices on your
+network, say yes. That's how friends on your Wi-Fi join.
+
+
+WITH FRIENDS ON YOUR WI-FI
+
+In the game, choose Play with Friends, then Open a table, and send them the
+invite link. Your computer is the dealer, so keep it awake.
+
+
+Keep everything in this folder together. You can move the folder anywhere.

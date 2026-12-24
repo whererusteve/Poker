@@ -15,6 +15,7 @@
     "dev:server": "npm run dev -w @poker/server",
     "build": "npm run build -w @poker/client && npm run build -w @poker/server",
     "preview": "npm run preview -w @poker/client",
+    "desktop": "npm run build && node scripts/make-desktop.mjs",
     "server": "npm run build && npm run start -w @poker/server",
     "test": "vitest run",
     "test:watch": "vitest",

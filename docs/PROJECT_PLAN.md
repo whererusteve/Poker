@@ -470,7 +470,7 @@ The table works on a phone and a laptop. It has the ALL IN splash, screen shake,
 | 19 | Seats and host | **Decided:** seats drawn at random each game; a late arrival takes the next empty seat. **Proposed (online):** the first player in is the host; if they leave the lobby, the next player becomes host. |
 | 20 | Hosting | **Decided:** a Raspberry Pi at home, reached through a Cloudflare Tunnel: a public `https` address with no port opened on the router. The steps are in [RASPBERRY_PI.md](./RASPBERRY_PI.md). **Still to do:** set up the Pi and choose a domain name. |
 | 21 | Rebuys | **Open:** a friend who busts can tap Leave, then join again under a new name with fresh chips. That's a rebuy by another route. Allow it as a home-game rebuy, add a proper REBUY button with a limit, or block it? |
-| 22 | Downloadable app | **Built:** a one-file download for computers, and installing from the browser. **Open:** app store versions. They need paid developer accounts and store review, and stores have their own rules for card games, so it's your call. |
+| 22 | Downloadable app | **Built:** a one-file download for playing the bots, a double-click version for Mac and Windows that also hosts friends on your Wi-Fi, and installing from the browser. **Open:** app store versions. They need paid developer accounts and store review, and stores have their own rules for card games, so it's your call. |
 
 ---
 

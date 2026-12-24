@@ -1,0 +1,25 @@
+TO PLAY
+
+Double-click "Start Poker". A small window opens, then the game opens in
+your browser. Keep the window open while you play. Close it to stop.
+
+
+THE FIRST TIME
+
+Take the folder out of the zip first: right-click the zip and choose
+Extract All.
+
+Windows may say it protected your PC, because it doesn't know this program.
+Choose More info, then Run anyway.
+
+If Windows asks about network access, allow private networks. That's how
+friends on your Wi-Fi join.
+
+
+WITH FRIENDS ON YOUR WI-FI
+
+In the game, choose Play with Friends, then Open a table, and send them the
+invite link. Your computer is the dealer, so keep it awake.
+
+
+Keep everything in this folder together. You can move the folder anywhere.

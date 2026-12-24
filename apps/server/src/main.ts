@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadContent } from '@poker/game';
+import { listenOrFindRunning, openBrowser } from './desktop';
 import { homeAddresses } from './network';
 import { createGameServer } from './server';
 
@@ -18,6 +19,7 @@ import { createGameServer } from './server';
  *   ALLOWED_ORIGINS   other web addresses allowed to connect, comma separated
  *   TRUST_PROXY       "cloudflare" with a Cloudflare Tunnel running on this computer, or "1" behind your
  *                     own proxy that sets X-Forwarded-For (with nothing else able to reach the server)
+ *   DESKTOP           "1" for the double-click version: opens the browser, and copes with being started twice
  *   PACE              how long the dealer pauses, as a multiplier (1 = normal, 0.5 = twice as fast)
  */
 
@@ -56,12 +58,25 @@ const game = createGameServer({
   log: (line) => console.log(`[${new Date().toISOString()}] ${line}`),
 });
 
-const listening = await game.listen(port, host);
-console.log(`\nPoker server is running on port ${listening}.`);
+const desktop = process.env.DESKTOP === '1';
+let listening: number;
+if (desktop) {
+  const found = await listenOrFindRunning(game, port, host);
+  listening = found.port;
+  openBrowser(`http://localhost:${listening}`);
+  if (found.alreadyRunning) {
+    console.log('\nThe game is already running, so this just opened it in your browser.\nYou can close this window. Leave the other one open.\n');
+    process.exit(0);
+  }
+  console.log('\nThe game is running, and should have opened in your browser.');
+} else {
+  listening = await game.listen(port, host);
+  console.log(`\nPoker server is running on port ${listening}.`);
+}
 if (!hasGame) console.log(`(No built game found at ${staticDir}: run "npm run build" first to serve it.)`);
 console.log(`\n  On this computer:   http://localhost:${listening}`);
 if (onNetwork) for (const a of homeAddresses()) console.log(`  On your network:    http://${a}:${listening}`);
-console.log('\nPress Ctrl+C to stop.\n');
+console.log(desktop ? '\nKeep this window open while you play. Close it to stop the game.\n' : '\nPress Ctrl+C to stop.\n');
 
 const stop = () => {
   console.log('\nClosing the tables…');
@@ -69,3 +84,4 @@ const stop = () => {
 };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
+process.on('SIGHUP', stop); // the window was closed

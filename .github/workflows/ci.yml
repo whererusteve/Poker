@@ -57,6 +57,29 @@ jobs:
           path: apps/client/test-results
           retention-days: 7
 
+  double-click-version:
+    name: double-click-version (${{ matrix.kind }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: mac-apple, os: macos-latest }
+          - { kind: windows, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Make the folder people download
+        run: node scripts/make-desktop.mjs ${{ matrix.kind }} --no-zip
+      - name: Start it the way a double-click does, twice, and stop it
+        run: node scripts/desktop/try-it.mjs dist/desktop/${{ matrix.kind }}/Poker
+
   fairness-report:
     if: github.event_name == 'workflow_dispatch' && inputs.full_fairness_report
     runs-on: ubuntu-latest

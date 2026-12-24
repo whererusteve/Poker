@@ -30,10 +30,11 @@ On a keyboard: **F** fold, **C** check or call, **R** bet or raise, **A** all in
 
 ## Get the app
 
-**Get the app** on the title screen offers two ways to keep the game:
+**Get the app** on the title screen offers the first two of these:
 
 - **Download it.** The whole game in one file, `holdem.html`, for a computer. Double-click it and play the bots with no internet and nothing to install. `npm run build` makes it at `apps/client/dist/holdem.html`, so you can also send it to someone yourself. To join an online table from it, open the invite link in a browser.
 - **Install it.** Its own icon and window, on a phone or a computer. Browsers only offer this from a secure (`https`) address or on the computer running the server, so phones have to wait until the game has a home on the internet. iPhones can use **Share → Add to Home Screen** in Safari.
+- **Double-click version, with friends.** A folder for Mac or Windows with everything inside, so there's nothing to install and nothing to type. Double-click **Start Poker**: the game opens in the browser, and friends on your Wi-Fi can join your table. `npm run desktop` makes the zip files, in `dist/desktop`. Each has a **Read me first** that explains the warning Macs and Windows show for programs that don't come from a store.
 
 A downloaded copy doesn't update itself: download it again to get a newer version.
 
@@ -74,6 +75,7 @@ To work on the online screens with live reloading, run `npm run dev:server` in o
 | `npm run server` | Builds everything and starts the game server for a home game (see above) |
 | `npm run dev:server` | The game server on its own, restarting when you save, for use alongside `npm run dev` |
 | `npm run build` | Builds the finished game into `apps/client/dist`, including the one-file download `holdem.html`, and the server into `apps/server/dist` |
+| `npm run desktop` | Makes the double-click versions for Mac and Windows (see [Get the app](#get-the-app)) |
 | `npm run play` | The text version in the terminal. After a hand, type `v` to check that hand's deal was honest. |
 | `npm run play -- --bots 2` | A smaller table. The extra `--` passes the option through to the game. |
 | `npm run play -- --fast` | No pauses between the bots' moves |
