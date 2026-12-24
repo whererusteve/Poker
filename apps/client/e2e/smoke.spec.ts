@@ -139,6 +139,8 @@ test('the shot clock stays hidden until the last five seconds, then acts for you
   expect(seconds).toBeGreaterThanOrEqual(1);
   expect(seconds).toBeLessThanOrEqual(5);
 
-  // When it runs out, the game checks or folds for you.
-  await expect(page.locator('.seat.me .action-tag')).toHaveText(/CHECK|FOLD/, { timeout: 8_000 });
+  // When it runs out, the game checks or folds for you. Look in the hand log: a check that
+  // ends the betting round clears the label on your seat almost at once.
+  await page.getByRole('button', { name: 'Hand log' }).click();
+  await expect(page.locator('.log-list li', { hasText: /^You (check|fold)/ }).first()).toBeVisible({ timeout: 8_000 });
 });
