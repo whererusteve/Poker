@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Table Talk</title>
+<meta name="claude:search" content="A deck of 52 question cards for a family table that records the answers. You choose who is answering, deal a card, and keep their voice; ask the same card again next year and play the answers in order. Blue gingham tablecloth, white playing cards, and a ring drawn for every recording, like the rings of a tree. A family voice archive, oral history recorder or conversation card game.">
+<meta name="theme-color" content="#1d3d80">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+  <symbol id="s-H" viewBox="0 0 24 24"><path d="M12 21.5C7 17 2 13 2 8.2 2 5 4.4 2.8 7.2 2.8c2 0 3.8 1.1 4.8 3 1-1.9 2.8-3 4.8-3C19.600 2.800 22 5 22 8.200 22 13 17 17 12 21.500Z"/></symbol>
+  <symbol id="s-D" viewBox="0 0 24 24"><path d="M12 1.500C14 5.500 17 9.200 20.500 12 17 14.800 14 18.500 12 22.500 10 18.500 7 14.800 3.500 12 7 9.200 10 5.500 12 1.500Z"/></symbol>
+  <symbol id="s-S" viewBox="0 0 24 24"><path d="M12 1.500C15 6 21.500 9 21.500 14.200c0 2.900-2.100 4.800-4.600 4.800-1.600 0-2.900-.7-3.800-1.900.2 2.200 1 4 2.700 5.400H8.200c1.700-1.400 2.500-3.200 2.700-5.400C10 18.300 8.700 19 7.100 19c-2.500 0-4.600-1.900-4.600-4.800C2.500 9 9 6 12 1.500Z"/></symbol>
+  <symbol id="s-C" viewBox="0 0 24 24"><path d="M12 1.800a4.700 4.700 0 0 1 4.100 7 4.900 4.900 0 1 1-3 8.400c.2 2.100 1.100 3.900 2.700 5.300H8.200c1.600-1.400 2.500-3.200 2.700-5.300a4.900 4.900 0 1 1-3-8.400 4.700 4.700 0 0 1 4.100-7Z"/></symbol>
+</defs></svg>
+
+<header class="bar">
+  <h1>Table Talk</h1>
+  <nav aria-label="Pages">
+    <a href="#table">Table</a><a href="#voices">Voices</a><a href="#deck">Deck</a>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ TABLE ============ -->
+  <section id="v-table">
+    <div class="cloth">
+      <div class="seats" role="radiogroup" aria-label="Who's answering?" id="seats"></div>
+      <div class="play">
+        <button class="pile" id="pile" aria-label="Deal the next card from the deck"></button>
+        <div id="face" class="face" aria-live="polite"></div>
+        <div class="acts">
+          <button class="btn red" id="roll"><i class="dot"></i>Record the answer</button>
+          <button class="btn paper" id="deal">Deal a card</button>
+          <button class="btn line" id="back">Go back a card</button>
+          <label class="pick" for="level">Deal from
+            <select id="level"></select>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="under">
+      <div class="roomtone">
+        <h2>First, record the room</h2>
+        <p>Sound mixers do this on every set: everyone holds still while the room is recorded doing nothing. The fridge, the rain, somebody trying not to laugh. In twenty years it's the sound of this house.</p>
+        <button class="btn paper" id="room"><i class="dot"></i>Record 30 seconds of room tone</button>
+      </div>
+      <ul class="how">
+        <li><b>Low cards</b> are quick, for the smallest people at the table.</li>
+        <li><b>Six to ten</b> ask for a story.</li>
+        <li><b>Face cards</b> are for anyone with more years behind them.</li>
+        <li><b>Aces</b> are for everyone, every year. Ask the same card next December and play the answers in order.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ VOICES ============ -->
+  <section id="v-voices" hidden>
+    <div class="cloth tall">
+      <div class="tree">
+        <div id="bigring"></div>
+        <div>
+          <h2 id="tally"></h2>
+          <p id="shelfnote"></p>
+          <div class="row">
+            <button class="btn paper" id="savenew">Save a copy</button>
+            <button class="btn line" id="saveall">Save everything</button>
+          </div>
+          <div class="row quiet">
+            <button class="link" id="bring">Bring in a recording</button>
+            <button class="link" id="restore">Put back a saved copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="under one">
+      <div class="chips" id="who" role="group" aria-label="Show"></div>
+      <div id="groups"></div>
+    </div>
+  </section>
+
+  <!-- ============ DECK ============ -->
+  <section id="v-deck" hidden>
+    <div class="under one first">
+      <h2>All 52 cards</h2>
+      <p class="lede">Tap a card to put it on the table or change its words. The questions are a first draft; make them sound like your family.</p>
+      <div id="suits"></div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ RECORDING ============ -->
+<div id="rec" class="rec" role="dialog" aria-modal="true" aria-labelledby="recq" hidden>
+  <p class="slate" id="slate"></p>
+  <p class="recq" id="recq" tabindex="-1"></p>
+  <div class="groove"><canvas id="groove"></canvas><div class="clock"><span id="clock">0:00</span></div></div>
+  <p class="hint" id="hint" role="status"></p>
+  <div class="row mid" id="recacts"></div>
+</div>
+
+<!-- ============ PLAYER ============ -->
+<div id="player" class="player" hidden>
+  <button id="pp" class="round" aria-label="Pause"></button>
+  <div class="meta"><b id="pwho"></b><span id="pask"></span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"></div>
+  <button id="pnext" class="link">Next</button>
+  <button id="pclose" class="link">Close</button>
+</div>
+
+<!-- ============ SMALL FORMS ============ -->
+<dialog id="d-person"><form method="dialog">
+  <h2 id="person-title">Set a place</h2>
+  <label for="person-name">Name</label>
+  <input id="person-name" autocomplete="off" maxlength="40" required>
+  <label for="person-born">Birthday <small>(optional: it puts their age on every recording)</small></label>
+  <input id="person-born" type="date">
+  <p class="fine">Names and birthdays stay in this browser. They leave only inside copies you save.</p>
+  <div class="row"><button class="btn blue" value="save">Save</button><button class="btn plain" value="cancel" formnovalidate>Cancel</button><button class="link danger" value="remove" id="person-remove" formnovalidate>Clear this place</button></div>
+</form></dialog>
+
+<dialog id="d-card"><form method="dialog">
+  <h2 id="card-title"></h2>
+  <label for="card-words">What the card asks</label>
+  <textarea id="card-words" rows="4" maxlength="240"></textarea>
+  <p class="fine" id="card-note"></p>
+  <div class="row"><button class="btn blue" value="table">Put it on the table</button><button class="btn plain" value="save">Save the words</button><button class="link" value="reset" id="card-reset">Back to the original</button><button class="link" value="cancel">Cancel</button></div>
+</form></dialog>
+
+<dialog id="d-take"><form method="dialog">
+  <h2 id="take-title">About this recording</h2>
+  <label for="take-who">Who is speaking</label>
+  <select id="take-who"></select>
+  <label for="take-card">Which card</label>
+  <select id="take-card"></select>
+  <label for="take-at">When</label>
+  <input id="take-at" type="datetime-local" required>
+  <label for="take-note">Anything worth remembering <small>(optional)</small></label>
+  <textarea id="take-note" rows="3" maxlength="600"></textarea>
+  <div class="row"><button class="btn blue" value="save">Save</button><button class="btn plain" value="cancel" formnovalidate>Cancel</button><button class="link danger" value="remove" id="take-remove" formnovalidate>Delete recording</button></div>
+</form></dialog>
+
+<input type="file" id="f-audio" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.webm" hidden>
+<input type="file" id="f-zip" accept=".zip,application/zip" hidden>
+<div id="toast" class="toast" role="status" hidden><span id="toast-text"></span><button id="toast-act" class="link"></button></div>
+
+<noscript>Table Talk needs JavaScript turned on.</noscript>
+<script src="deck.js"></script>
+<script src="sound.js"></script>
+<script src="keep.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

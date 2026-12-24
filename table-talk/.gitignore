@@ -1,0 +1,10 @@
+# This repository is public. Voices don't belong in it.
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.webm
+*.zip
+table-talk.json
+.DS_Store

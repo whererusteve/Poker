@@ -1,0 +1,14 @@
+{
+  "name": "Table Talk",
+  "short_name": "Table Talk",
+  "description": "A deck of questions that keeps the voices that answer them.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17316a",
+  "theme_color": "#1d3d80",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
